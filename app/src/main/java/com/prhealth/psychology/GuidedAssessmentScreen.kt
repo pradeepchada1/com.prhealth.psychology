@@ -90,6 +90,7 @@ fun GuidedAssessmentScreen(dao: ReflectionSessionDao, ageGroup: String) {
     var selectedId by remember { mutableStateOf<String?>(null) }
     var started by remember { mutableStateOf(false) }
     var acknowledged by remember { mutableStateOf(false) }
+    var acknowledgementAt by remember { mutableLongStateOf(0L) }
     var answers by remember(selectedId) { mutableStateOf(emptyMap<String, String>()) }
     var reflectionNote by remember(selectedId) { mutableStateOf("") }
     var savedSummary by remember { mutableStateOf("") }
@@ -191,7 +192,9 @@ fun GuidedAssessmentScreen(dao: ReflectionSessionDao, ageGroup: String) {
                                     responses = responseText,
                                     reflectionSummary = summary,
                                     ageGroupAtCompletion = ageGroup,
-                                    completedAtEpochMillis = System.currentTimeMillis()
+                                    completedAtEpochMillis = System.currentTimeMillis(),
+                                    contentVersion = "1.0",
+                                    acknowledgementAtEpochMillis = acknowledgementAt
                                 )
                             )
                             savedSummary = summary
@@ -245,7 +248,9 @@ fun GuidedAssessmentScreen(dao: ReflectionSessionDao, ageGroup: String) {
                         Text("${history.size} saved reflection(s)", color = Color.Gray, fontSize = 11.sp)
                         history.take(3).forEach { entry ->
                             Text(java.text.DateFormat.getDateTimeInstance().format(java.util.Date(entry.completedAtEpochMillis)), color = Color.Gray, fontSize = 10.sp)
-                            TextButton(onClick = { scope.launch { dao.deleteById(entry.id) } }) { Text("Delete this saved reflection") }
+                            Text("Content version: ${entry.contentVersion}", color = Color.Gray, fontSize = 10.sp)
+                        Text(if (entry.acknowledgementAtEpochMillis > 0L) "Activity notice acknowledged" else "Acknowledgement not recorded for this entry", color = Color.Gray, fontSize = 10.sp)
+                        TextButton(onClick = { scope.launch { dao.deleteById(entry.id) } }) { Text("Delete this saved reflection") }
                         }
                     }
                 }
@@ -261,7 +266,10 @@ fun GuidedAssessmentScreen(dao: ReflectionSessionDao, ageGroup: String) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("This optional activity contains five original reflection prompts. Your answers stay on this device.")
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Checkbox(checked = acknowledged, onCheckedChange = { acknowledged = it })
+                        Checkbox(checked = acknowledged, onCheckedChange = { checked ->
+                            acknowledged = checked
+                            acknowledgementAt = if (checked) System.currentTimeMillis() else 0L
+                        })
                         Text("I understand this is not a validated psychological test or diagnosis.", fontSize = 12.sp)
                     }
                 }
