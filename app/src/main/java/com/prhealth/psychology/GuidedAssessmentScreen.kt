@@ -94,6 +94,7 @@ fun GuidedAssessmentScreen(dao: ReflectionSessionDao, ageGroup: String) {
     var answers by remember(selectedId) { mutableStateOf(emptyMap<String, String>()) }
     var reflectionNote by remember(selectedId) { mutableStateOf("") }
     var savedSummary by remember { mutableStateOf("") }
+    var historyDetail by remember { mutableStateOf<String?>(null) }
     val selected = GuidedAssessments.firstOrNull { it.id == selectedId }
 
     if (ageGroup != "18 years or older") {
@@ -250,7 +251,10 @@ fun GuidedAssessmentScreen(dao: ReflectionSessionDao, ageGroup: String) {
                             Text(java.text.DateFormat.getDateTimeInstance().format(java.util.Date(entry.completedAtEpochMillis)), color = Color.Gray, fontSize = 10.sp)
                             Text("Content version: ${entry.contentVersion}", color = Color.Gray, fontSize = 10.sp)
                         Text(if (entry.acknowledgementAtEpochMillis > 0L) "Activity notice acknowledged" else "Acknowledgement not recorded for this entry", color = Color.Gray, fontSize = 10.sp)
-                        TextButton(onClick = { scope.launch { dao.deleteById(entry.id) } }) { Text("Delete this saved reflection") }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = { historyDetail = entry.reflectionSummary }) { Text("View reflection") }
+                            TextButton(onClick = { scope.launch { dao.deleteById(entry.id) } }) { Text("Delete") }
+                        }
                         }
                     }
                 }
