@@ -1,5 +1,6 @@
 package com.prhealth.psychology
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -21,11 +22,37 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+
+private val Context.manoviraStore by preferencesDataStore(name = "manovira_preferences")
+private val KEY_SETUP_COMPLETE = booleanPreferencesKey("setup_complete")
+private val KEY_DISPLAY_NAME = stringPreferencesKey("display_name")
+private val KEY_AGE_GROUP = stringPreferencesKey("age_group")
+private val KEY_LANGUAGE = stringPreferencesKey("language")
+private val KEY_PRIVACY_ACK = booleanPreferencesKey("privacy_acknowledged")
+private val KEY_WELLNESS_ACK = booleanPreferencesKey("wellness_limits_acknowledged")
+private val KEY_GUARDIAN_ACK = booleanPreferencesKey("guardian_acknowledged")
+
+private data class UserSetup(
+    val complete: Boolean = false,
+    val displayName: String = "",
+    val ageGroup: String = "",
+    val language: String = "English",
+    val privacyAcknowledged: Boolean = false,
+    val wellnessLimitsAcknowledged: Boolean = false,
+    val guardianAcknowledged: Boolean = false
+)
 
 private val BrandPurple = Color(0xFF7052A3)
 private val Lavender = Color(0xFFEDE7F6)
 private val GrowthTeal = Color(0xFF16A6A0)
 private val Ink = Color(0xFF17243B)
+private val Page = Color(0xFFFAF9FC)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,7 +67,7 @@ private fun ManoviraTheme(content: @Composable () -> Unit) {
         colorScheme = lightColorScheme(
             primary = BrandPurple,
             secondary = GrowthTeal,
-            background = Color(0xFFFAF9FC),
+            background = Page,
             surface = Color.White,
             onBackground = Ink,
             onSurface = Ink
@@ -51,9 +78,50 @@ private fun ManoviraTheme(content: @Composable () -> Unit) {
 
 @Composable
 private fun ManoviraApp() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    val setup by context.manoviraStore.data.map { prefs ->
+        UserSetup(
+            complete = prefs[KEY_SETUP_COMPLETE] ?: false,
+            displayName = prefs[KEY_DISPLAY_NAME] ?: "",
+            ageGroup = prefs[KEY_AGE_GROUP] ?: "",
+            language = prefs[KEY_LANGUAGE] ?: "English",
+            privacyAcknowledged = prefs[KEY_PRIVACY_ACK] ?: false,
+            wellnessLimitsAcknowledged = prefs[KEY_WELLNESS_ACK] ?: false,
+            guardianAcknowledged = prefs[KEY_GUARDIAN_ACK] ?: false
+        )
+    }.collectAsState(initial = null)
+
+    if (setup == null) {
+        Box(Modifier.fillMaxSize().background(Page), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = BrandPurple)
+        }
+        return
+    }
+
+    if (setup?.complete != true) {
+        OnboardingScreen(
+            initial = setup ?: UserSetup(),
+            onComplete = { name, age, language, privacy, limits, guardian ->
+                scope.launch {
+                    context.manoviraStore.edit { prefs ->
+                        prefs[KEY_DISPLAY_NAME] = name.trim()
+                        prefs[KEY_AGE_GROUP] = age
+                        prefs[KEY_LANGUAGE] = language
+                        prefs[KEY_PRIVACY_ACK] = privacy
+                        prefs[KEY_WELLNESS_ACK] = limits
+                        prefs[KEY_GUARDIAN_ACK] = guardian
+                        prefs[KEY_SETUP_COMPLETE] = true
+                    }
+                }
+            }
+        )
+        return
+    }
+
     var tab by remember { mutableIntStateOf(0) }
     Scaffold(
-        containerColor = Color(0xFFFAF9FC),
+        containerColor = Page,
         bottomBar = {
             NavigationBar(containerColor = Color.White) {
                 NavigationBarItem(tab == 0, { tab = 0 }, icon = { Icon(Icons.Outlined.Insights, null) }, label = { Text("Home") })
@@ -64,7 +132,7 @@ private fun ManoviraApp() {
         }
     ) { padding ->
         when (tab) {
-            0 -> HomeScreen(padding)
+            0 -> HomeScreen(padding, setup?.displayName.orEmpty(), setup?.ageGroup.orEmpty(), setup?.language.orEmpty())
             1 -> PlaceholderScreen(padding, "Mood check-in", "Pause and notice how you feel.")
             2 -> PlaceholderScreen(padding, "Explore yourself", "Discover reflection tools and guided exercises.")
             else -> PlaceholderScreen(padding, "Psychology library", "Explore evidence-aware learning content.")
@@ -73,7 +141,131 @@ private fun ManoviraApp() {
 }
 
 @Composable
-private fun HomeScreen(padding: PaddingValues) {
+private fun OnboardingScreen(
+    initial: UserSetup,
+    onComplete: (String, String, String, Boolean, Boolean, Boolean) -> Unit
+) {
+    var step by remember { mutableIntStateOf(0) }
+    var displayName by remember { mutableStateOf(initial.displayName) }
+    var ageGroup by remember { mutableStateOf(initial.ageGroup) }
+    var language by remember { mutableStateOf(initial.language) }
+    var privacy by remember { mutableStateOf(initial.privacyAcknowledged) }
+    var limits by remember { mutableStateOf(initial.wellnessLimitsAcknowledged) }
+    var guardian by remember { mutableStateOf(initial.guardianAcknowledged) }
+    val isMinor = ageGroup == "13–17 years" || ageGroup == "Under 13"
+
+    Column(
+        Modifier.fillMaxSize().background(Page).padding(horizontal = 24.dp, vertical = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Surface(shape = CircleShape, color = Lavender, modifier = Modifier.size(48.dp)) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text("M", color = BrandPurple, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Column(Modifier.padding(start = 12.dp)) {
+                Text("MANOVIRA", color = BrandPurple, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Text("Understand Yourself. Grow Within.", color = Color.Gray, fontSize = 11.sp)
+            }
+        }
+        LinearProgressIndicator(
+            progress = { if (step == 0) 0.5f else 1f },
+            modifier = Modifier.fillMaxWidth(),
+            color = BrandPurple,
+            trackColor = Lavender
+        )
+        if (step == 0) {
+            Text("Let’s make this space yours", fontSize = 27.sp, fontWeight = FontWeight.Bold, color = Ink)
+            Text("A few preferences help us shape your self-reflection experience. You can use a nickname or leave it blank.", color = Color.Gray)
+            OutlinedTextField(
+                value = displayName,
+                onValueChange = { displayName = it.take(40) },
+                label = { Text("What should we call you? (Optional)") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp)
+            )
+            Text("Choose your age group", fontWeight = FontWeight.SemiBold, color = Ink)
+            listOf("Under 13", "13–17 years", "18 years or older").forEach { option ->
+                Card(
+                    onClick = { ageGroup = option },
+                    colors = CardDefaults.cardColors(containerColor = if (ageGroup == option) Lavender else Color.White),
+                    border = if (ageGroup == option) androidx.compose.foundation.BorderStroke(1.dp, BrandPurple) else null,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = ageGroup == option, onClick = { ageGroup = option })
+                        Text(option, color = Ink, modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
+            }
+            Text("Preferred language", fontWeight = FontWeight.SemiBold, color = Ink)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("English", "తెలుగు", "हिन्दी").forEach { option ->
+                    FilterChip(
+                        selected = language == option,
+                        onClick = { language = option },
+                        label = { Text(option) }
+                    )
+                }
+            }
+            if (isMinor) {
+                Text(
+                    "Age-aware setup: a parent or guardian must be involved. This early app build does not yet enable child-specific assessments or unsupervised companion features.",
+                    color = BrandPurple, fontSize = 12.sp, lineHeight = 18.sp
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            Button(
+                onClick = { step = 1 },
+                enabled = ageGroup.isNotBlank(),
+                modifier = Modifier.fillMaxWidth().height(54.dp),
+                shape = RoundedCornerShape(16.dp)
+            ) { Text("Continue") }
+        } else {
+            Text("Your privacy and wellbeing", fontSize = 27.sp, fontWeight = FontWeight.Bold, color = Ink)
+            Text("Please review these important points before entering MANOVIRA.", color = Color.Gray)
+            Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Private by design", fontWeight = FontWeight.Bold, color = Ink)
+                    Text("This app is designed for on-device use. Your journal and reflections are intended to stay on this device. Protect your phone and any backups you create.", color = Color.Gray, fontSize = 13.sp)
+                    Divider()
+                    Text("Not a diagnosis or treatment", fontWeight = FontWeight.Bold, color = Ink)
+                    Text("MANOVIRA provides educational information and self-reflection tools. It cannot diagnose, treat, monitor emergencies or replace a qualified mental health professional.", color = Color.Gray, fontSize = 13.sp)
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = privacy, onCheckedChange = { privacy = it })
+                Text("I have read the privacy information and understand that my entries may be sensitive.", color = Ink, fontSize = 13.sp)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = limits, onCheckedChange = { limits = it })
+                Text("I understand MANOVIRA is for education and self-reflection, not diagnosis or emergency care.", color = Ink, fontSize = 13.sp)
+            }
+            if (isMinor) {
+                Card(colors = CardDefaults.cardColors(containerColor = Lavender), shape = RoundedCornerShape(16.dp)) {
+                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = guardian, onCheckedChange = { guardian = it })
+                        Text("A parent or legal guardian is present and acknowledges this early access setup. This checkbox is not a substitute for formal consent or legal review.", color = Ink, fontSize = 12.sp, lineHeight = 17.sp)
+                    }
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            Button(
+                onClick = { onComplete(displayName, ageGroup, language, privacy, limits, guardian) },
+                enabled = privacy && limits && (!isMinor || guardian),
+                modifier = Modifier.fillMaxWidth().height(54.dp),
+                shape = RoundedCornerShape(16.dp)
+            ) { Text("Agree & enter MANOVIRA") }
+            TextButton(onClick = { step = 0 }, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Back") }
+        }
+    }
+}
+
+@Composable
+private fun HomeScreen(padding: PaddingValues, displayName: String, ageGroup: String, language: String) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(padding),
         contentPadding = PaddingValues(20.dp),
@@ -94,6 +286,8 @@ private fun HomeScreen(padding: PaddingValues) {
         }
         item {
             Column(Modifier.fillMaxWidth().background(Lavender, RoundedCornerShape(24.dp)).padding(22.dp)) {
+                Text(if (displayName.isBlank()) "Welcome to your space" else "Welcome, $displayName", color = BrandPurple, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(6.dp))
                 Text("Understand Yourself. Grow Within.", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold, lineHeight = 29.sp)
                 Spacer(Modifier.height(8.dp))
                 Text("A private space for reflection, awareness and personal growth.", color = Ink.copy(alpha = .78f))
@@ -101,11 +295,19 @@ private fun HomeScreen(padding: PaddingValues) {
                 Text("YOUR JOURNEY STARTS HERE", color = BrandPurple, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             }
         }
+        if (ageGroup == "Under 13" || ageGroup == "13–17 years") {
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF5F4)), shape = RoundedCornerShape(16.dp)) {
+                    Text("Youth-safe experience is being developed. Advanced assessments and the psychology companion remain unavailable in this early build. Please use with a parent or trusted adult.", modifier = Modifier.padding(16.dp), color = Ink, fontSize = 12.sp, lineHeight = 18.sp)
+                }
+            }
+        }
         item { Text("Your daily space", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Ink) }
         item { FeatureCard("Mood check-in", "Notice and record how you feel.", "A gentle daily reflection") }
         item { FeatureCard("Self-discovery", "Explore your strengths and patterns.", "Learn about yourself") }
         item { FeatureCard("Emotional wellbeing", "Try practical, guided exercises.", "Small steps, at your pace") }
         item { FeatureCard("Psychology library", "Learn about thoughts, feelings and behaviour.", "Knowledge for everyday life") }
+        item { Text("Language: $language", color = Color.Gray, fontSize = 12.sp) }
         item {
             Text(
                 "MANOVIRA supports education and self-reflection. It does not diagnose conditions or replace professional care.",
