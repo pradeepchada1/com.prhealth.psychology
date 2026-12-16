@@ -170,7 +170,7 @@ private fun OnboardingScreen(
             }
         }
         LinearProgressIndicator(
-            progress = { if (step == 0) 0.5f else 1f },
+            progress = if (step == 0) 0.5f else 1f,
             modifier = Modifier.fillMaxWidth(),
             color = BrandPurple,
             trackColor = Lavender
