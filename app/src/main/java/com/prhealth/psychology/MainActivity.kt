@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
         val database = ManoviraDatabase.getInstance(applicationContext)
         setContent {
             ManoviraTheme {
-                ManoviraApp(database.moodEntryDao(), database.journalEntryDao(), database.reflectionSessionDao(), database.sleepLogDao(), database.growthGoalDao())
+                ManoviraApp(database.moodEntryDao(), database.journalEntryDao(), database.reflectionSessionDao(), database.sleepLogDao(), database.growthGoalDao(), database.stressCheckInDao())
             }
         }
     }
@@ -88,7 +88,8 @@ private fun ManoviraApp(
     journalDao: com.prhealth.psychology.data.local.JournalEntryDao,
     reflectionDao: com.prhealth.psychology.data.local.ReflectionSessionDao,
     sleepDao: com.prhealth.psychology.data.local.SleepLogDao,
-    growthGoalDao: com.prhealth.psychology.data.local.GrowthGoalDao
+    growthGoalDao: com.prhealth.psychology.data.local.GrowthGoalDao,
+    stressCheckInDao: com.prhealth.psychology.data.local.StressCheckInDao
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
@@ -147,7 +148,7 @@ private fun ManoviraApp(
         when (tab) {
             0 -> HomeScreen(padding, setup?.displayName.orEmpty(), setup?.ageGroup.orEmpty(), setup?.language.orEmpty(), moodDao, sleepDao, growthGoalDao)
             1 -> MoodJournalScreen(moodDao, journalDao)
-            2 -> ExploreHubScreen(reflectionDao, setup?.ageGroup.orEmpty(), growthGoalDao)
+            2 -> ExploreHubScreen(reflectionDao, setup?.ageGroup.orEmpty(), growthGoalDao, stressCheckInDao)
             3 -> LearningLibraryScreen(padding)
             else -> SleepWellbeingScreen(sleepDao)
         }
