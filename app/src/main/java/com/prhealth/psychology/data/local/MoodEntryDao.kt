@@ -15,4 +15,7 @@ interface MoodEntryDao {
 
     @Query("DELETE FROM mood_entries WHERE id = :entryId")
     suspend fun deleteById(entryId: Long)
+    @Query("DELETE FROM mood_entries")
+    suspend fun deleteAll()
+
 }
