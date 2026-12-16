@@ -43,7 +43,7 @@ private val ThinkingPrompts = listOf(
 )
 
 @Composable
-fun ExploreHubScreen(dao: ReflectionSessionDao, ageGroup: String, growthGoalDao: com.prhealth.psychology.data.local.GrowthGoalDao, stressCheckInDao: com.prhealth.psychology.data.local.StressCheckInDao, moodDao: com.prhealth.psychology.data.local.MoodEntryDao, onDeleteAll: () -> Unit) {
+fun ExploreHubScreen(dao: ReflectionSessionDao, ageGroup: String, growthGoalDao: com.prhealth.psychology.data.local.GrowthGoalDao, stressCheckInDao: com.prhealth.psychology.data.local.StressCheckInDao, moodDao: com.prhealth.psychology.data.local.MoodEntryDao, onDeleteAll: () -> Unit, onExportBackup: () -> Unit, onImportBackup: () -> Unit, backupStatus: String) {
     var section by remember { mutableStateOf("Self-discovery") }
     Column(Modifier.fillMaxSize().background(Color(0xFFFAF9FC))) {
         Row(
@@ -62,7 +62,7 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, ageGroup: String, growthGoalDao:
             "Personal growth" -> PersonalGrowthScreen(growthGoalDao)
             "My insights" -> PersonalInsightsScreen(ageGroup, moodDao, stressCheckInDao)
             "Support & safety" -> SafetySupportScreen()
-            "Privacy & settings" -> PrivacySettingsScreen(onDeleteAll)
+            "Privacy & settings" -> PrivacySettingsScreen(onDeleteAll, onExportBackup, onImportBackup, backupStatus)
             "Self-discovery" -> PersonalityExploreScreen(dao, ageGroup)
             "Stress & mindfulness" -> StressMindfulnessScreen(ageGroup, stressCheckInDao)
             "Emotional intelligence" -> TopicReflectionScreen(
