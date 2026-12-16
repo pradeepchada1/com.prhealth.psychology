@@ -145,7 +145,7 @@ private fun ManoviraApp(
         }
     ) { padding ->
         when (tab) {
-            0 -> HomeScreen(padding, setup?.displayName.orEmpty(), setup?.ageGroup.orEmpty(), setup?.language.orEmpty())
+            0 -> HomeScreen(padding, setup?.displayName.orEmpty(), setup?.ageGroup.orEmpty(), setup?.language.orEmpty(), moodDao, sleepDao, growthGoalDao)
             1 -> MoodJournalScreen(moodDao, journalDao)
             2 -> ExploreHubScreen(reflectionDao, setup?.ageGroup.orEmpty(), growthGoalDao)
             3 -> LearningLibraryScreen(padding)
@@ -279,7 +279,26 @@ private fun OnboardingScreen(
 }
 
 @Composable
-private fun HomeScreen(padding: PaddingValues, displayName: String, ageGroup: String, language: String) {
+private fun HomeScreen(
+    padding: PaddingValues,
+    displayName: String,
+    ageGroup: String,
+    language: String,
+    moodDao: com.prhealth.psychology.data.local.MoodEntryDao,
+    sleepDao: com.prhealth.psychology.data.local.SleepLogDao,
+    growthGoalDao: com.prhealth.psychology.data.local.GrowthGoalDao
+) {
+    val moodEntries by moodDao.observeAll().collectAsState(initial = emptyList())
+    val sleepEntries by sleepDao.observeAll().collectAsState(initial = emptyList())
+    val growthGoals by growthGoalDao.observeAll().collectAsState(initial = emptyList())
+    val weekStart = remember {
+        java.time.LocalDate.now().minusDays(6).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+    }
+    val recentMoods = moodEntries.filter { it.createdAtEpochMillis >= weekStart }
+    val recentSleep = sleepEntries.filter { it.sleepDateEpochMillis >= weekStart }
+    val moodAverage = if (recentMoods.isEmpty()) null else recentMoods.map { it.intensity }.average()
+    val sleepAverage = if (recentSleep.isEmpty()) null else recentSleep.map { it.durationMinutes }.average()
+    val completedGoals = growthGoals.count { it.progressPercent >= 100 }
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(padding),
         contentPadding = PaddingValues(20.dp),
@@ -313,6 +332,38 @@ private fun HomeScreen(padding: PaddingValues, displayName: String, ageGroup: St
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF5F4)), shape = RoundedCornerShape(16.dp)) {
                     Text("Youth-safe experience is being developed. Advanced assessments and the psychology companion remain unavailable in this early build. Please use with a parent or trusted adult.", modifier = Modifier.padding(16.dp), color = Ink, fontSize = 12.sp, lineHeight = 18.sp)
+                }
+            }
+        }
+        item { Text("Your weekly reflection", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Ink) }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("THE LAST 7 DAYS", color = BrandPurple, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 1.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column {
+                            Text(recentMoods.size.toString(), fontSize = 22.sp, color = Ink, fontWeight = FontWeight.Bold)
+                            Text("Mood check-ins", fontSize = 10.sp, color = Color.Gray)
+                        }
+                        Column {
+                            Text(sleepAverage?.let { "${(it / 60).toInt()}h ${(it.toInt() % 60)}m" } ?: "—", fontSize = 22.sp, color = Ink, fontWeight = FontWeight.Bold)
+                            Text("Avg. sleep logged", fontSize = 10.sp, color = Color.Gray)
+                        }
+                        Column {
+                            Text(completedGoals.toString(), fontSize = 22.sp, color = Ink, fontWeight = FontWeight.Bold)
+                            Text("Goals completed", fontSize = 10.sp, color = Color.Gray)
+                        }
+                    }
+                    Text(
+                        when {
+                            recentMoods.isEmpty() && recentSleep.isEmpty() -> "Your weekly reflection will appear as you record mood check-ins and sleep. Small entries can help you notice your own patterns."
+                            recentMoods.isNotEmpty() && recentSleep.isNotEmpty() -> "You recorded ${recentMoods.size} mood check-ins. Your average self-rated mood intensity was ${String.format("%.1f", moodAverage)} out of 5, and your average logged sleep was ${(sleepAverage!! / 60).toInt()}h ${(sleepAverage.toInt() % 60)}m."
+                            recentMoods.isNotEmpty() -> "You recorded ${recentMoods.size} mood check-ins this week. Average self-rated intensity: ${String.format("%.1f", moodAverage)} out of 5."
+                            else -> "You recorded ${recentSleep.size} sleep entries this week. Your average logged sleep was ${(sleepAverage!! / 60).toInt()}h ${(sleepAverage.toInt() % 60)}m."
+                        },
+                        color = Ink, fontSize = 12.sp, lineHeight = 18.sp
+                    )
+                    Text("These are summaries of your own entries, not clinical interpretations or predictions. Sleep and mood records are not used to infer a cause-and-effect relationship.", color = Color.Gray, fontSize = 10.sp, lineHeight = 15.sp)
                 }
             }
         }
