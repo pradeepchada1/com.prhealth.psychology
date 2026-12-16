@@ -138,7 +138,8 @@ private fun ManoviraApp(
                 NavigationBarItem(tab == 0, { tab = 0 }, icon = { Icon(Icons.Outlined.Insights, null) }, label = { Text("Home") })
                 NavigationBarItem(tab == 1, { tab = 1 }, icon = { Icon(Icons.Outlined.FavoriteBorder, null) }, label = { Text("Mood") })
                 NavigationBarItem(tab == 2, { tab = 2 }, icon = { Icon(Icons.Outlined.SelfImprovement, null) }, label = { Text("Explore") })
-                NavigationBarItem(tab == 3, { tab = 3 }, icon = { Icon(Icons.Outlined.MenuBook, null) }, label = { Text("Sleep") })
+                NavigationBarItem(tab == 3, { tab = 3 }, icon = { Icon(Icons.Outlined.MenuBook, null) }, label = { Text("Learn") })
+                NavigationBarItem(tab == 4, { tab = 4 }, icon = { Icon(Icons.Outlined.FavoriteBorder, null) }, label = { Text("Sleep") })
             }
         }
     ) { padding ->
@@ -146,6 +147,7 @@ private fun ManoviraApp(
             0 -> HomeScreen(padding, setup?.displayName.orEmpty(), setup?.ageGroup.orEmpty(), setup?.language.orEmpty())
             1 -> MoodJournalScreen(moodDao, journalDao)
             2 -> ExploreHubScreen(reflectionDao, setup?.ageGroup.orEmpty())
+            3 -> LearningLibraryScreen(padding)
             else -> SleepWellbeingScreen(sleepDao)
         }
     }
