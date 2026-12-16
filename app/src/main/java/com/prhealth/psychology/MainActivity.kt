@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
         val database = ManoviraDatabase.getInstance(applicationContext)
         setContent {
             ManoviraTheme {
-                ManoviraApp(database.moodEntryDao(), database.journalEntryDao(), database.reflectionSessionDao())
+                ManoviraApp(database.moodEntryDao(), database.journalEntryDao(), database.reflectionSessionDao(), database.sleepLogDao())
             }
         }
     }
@@ -86,7 +86,8 @@ private fun ManoviraTheme(content: @Composable () -> Unit) {
 private fun ManoviraApp(
     moodDao: com.prhealth.psychology.data.local.MoodEntryDao,
     journalDao: com.prhealth.psychology.data.local.JournalEntryDao,
-    reflectionDao: com.prhealth.psychology.data.local.ReflectionSessionDao
+    reflectionDao: com.prhealth.psychology.data.local.ReflectionSessionDao,
+    sleepDao: com.prhealth.psychology.data.local.SleepLogDao
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
@@ -137,7 +138,7 @@ private fun ManoviraApp(
                 NavigationBarItem(tab == 0, { tab = 0 }, icon = { Icon(Icons.Outlined.Insights, null) }, label = { Text("Home") })
                 NavigationBarItem(tab == 1, { tab = 1 }, icon = { Icon(Icons.Outlined.FavoriteBorder, null) }, label = { Text("Mood") })
                 NavigationBarItem(tab == 2, { tab = 2 }, icon = { Icon(Icons.Outlined.SelfImprovement, null) }, label = { Text("Explore") })
-                NavigationBarItem(tab == 3, { tab = 3 }, icon = { Icon(Icons.Outlined.MenuBook, null) }, label = { Text("Learn") })
+                NavigationBarItem(tab == 3, { tab = 3 }, icon = { Icon(Icons.Outlined.MenuBook, null) }, label = { Text("Sleep") })
             }
         }
     ) { padding ->
@@ -145,7 +146,7 @@ private fun ManoviraApp(
             0 -> HomeScreen(padding, setup?.displayName.orEmpty(), setup?.ageGroup.orEmpty(), setup?.language.orEmpty())
             1 -> MoodJournalScreen(moodDao, journalDao)
             2 -> ExploreHubScreen(reflectionDao, setup?.ageGroup.orEmpty())
-            else -> LearningLibraryScreen(padding)
+            else -> SleepWellbeingScreen(sleepDao)
         }
     }
 }
