@@ -8,13 +8,12 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface MoodEntryDao {
-    @Insert
-
     @Query("SELECT * FROM mood_entries ORDER BY createdAtEpochMillis ASC, id ASC")
     suspend fun getAll(): List<MoodEntryEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(entries: List<MoodEntryEntity>)
+    @Insert
     suspend fun insert(entry: MoodEntryEntity): Long
 
     @Query("SELECT * FROM mood_entries ORDER BY createdAtEpochMillis DESC")
