@@ -51,7 +51,7 @@ fun PersonalGrowthScreen(dao: GrowthGoalDao) {
                         GrowthStat("Completed", completed.toString())
                         GrowthStat("Average progress", "$average%")
                     }
-                    LinearProgressIndicator(progress = { average / 100f }, modifier = Modifier.fillMaxWidth(), color = GrowthPurple)
+                    LinearProgressIndicator(progress = average / 100f, modifier = Modifier.fillMaxWidth(), color = GrowthPurple)
                     Text("Progress is a personal tracking aid, not a psychological score.", color = GrowthInk, fontSize = 11.sp)
                 }
             }
