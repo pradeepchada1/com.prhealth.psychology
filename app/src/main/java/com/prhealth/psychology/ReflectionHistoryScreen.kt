@@ -38,6 +38,15 @@ fun ReflectionHistoryScreen(dao: ReflectionSessionDao) {
     val scope = rememberCoroutineScope()
     var selected by remember { mutableStateOf<ReflectionSessionEntity?>(null) }
     var pendingDelete by remember { mutableStateOf<ReflectionSessionEntity?>(null) }
+    var searchQuery by remember { mutableStateOf("") }
+    val filteredSessions = remember(sessions, searchQuery) {
+        val query = searchQuery.trim().lowercase()
+        if (query.isEmpty()) sessions else sessions.filter { session ->
+            reflectionActivityTitle(session.activityId).lowercase().contains(query) ||
+                session.reflectionSummary.lowercase().contains(query) ||
+                session.contentVersion.lowercase().contains(query)
+        }
+    }
 
     LazyColumn(
         Modifier.fillMaxSize().background(Color(0xFFFAF9FC)),
@@ -57,7 +66,22 @@ fun ReflectionHistoryScreen(dao: ReflectionSessionDao) {
             }
         }
         item {
-            Text("${sessions.size} saved entr${if (sessions.size == 1) "y" else "ies"}", color = HistoryPurple, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Search reflections") },
+                placeholder = { Text("Activity, summary or version") },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp)
+            )
+        }
+        item {
+            Text(
+                if (searchQuery.isBlank()) "${sessions.size} saved entr${if (sessions.size == 1) "y" else "ies"}"
+                else "Showing ${filteredSessions.size} of ${sessions.size} entries",
+                color = HistoryPurple, fontWeight = FontWeight.SemiBold, fontSize = 13.sp
+            )
         }
         if (sessions.isEmpty()) {
             item {
@@ -65,8 +89,14 @@ fun ReflectionHistoryScreen(dao: ReflectionSessionDao) {
                     Text("Your completed reflections will appear here.", Modifier.padding(18.dp), color = Color.Gray)
                 }
             }
+        } else if (filteredSessions.isEmpty()) {
+            item {
+                Surface(color = Color.White, shape = RoundedCornerShape(16.dp)) {
+                    Text("No reflections match your search. Try another activity name or keyword.", Modifier.padding(18.dp), color = Color.Gray)
+                }
+            }
         } else {
-            items(sessions, key = { it.id }) { session ->
+            items(filteredSessions, key = { it.id }) { session ->
                 Surface(color = Color.White, shape = RoundedCornerShape(17.dp)) {
                     Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         Text(reflectionActivityTitle(session.activityId), color = HistoryInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
