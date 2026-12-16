@@ -50,7 +50,7 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, ageGroup: String) {
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            listOf("Self-discovery", "Emotional intelligence", "Thinking patterns").forEach { item ->
+            listOf("Self-discovery", "Emotional intelligence", "Thinking patterns", "Stress & mindfulness").forEach { item ->
                 FilterChip(
                     selected = section == item,
                     onClick = { section = item },
@@ -60,7 +60,7 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, ageGroup: String) {
         }
         when (section) {
             "Self-discovery" -> PersonalityExploreScreen(dao, ageGroup)
-            "Emotional intelligence" -> TopicReflectionScreen(
+             "Stress & mindfulness" -> StressMindfulnessScreen(ageGroup)\n            "Emotional intelligence" -> TopicReflectionScreen(
                 dao = dao,
                 ageGroup = ageGroup,
                 title = "Emotional intelligence",
