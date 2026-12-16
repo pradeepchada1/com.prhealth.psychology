@@ -16,7 +16,7 @@ private val PrivacyPurple = Color(0xFF7052A3)
 private val PrivacyLavender = Color(0xFFEDE7F6)
 
 @Composable
-fun PrivacySettingsScreen(onDeleteAll: () -> Unit) {
+fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: () -> Unit, onImportBackup: () -> Unit, backupStatus: String) {
     var showDeleteDialog by remember { mutableStateOf(false) }
     var confirmation by remember { mutableStateOf("") }
 
@@ -35,10 +35,21 @@ fun PrivacySettingsScreen(onDeleteAll: () -> Unit) {
                 Text("Anyone who can unlock your device or access an unprotected backup may be able to view your information. Use a secure screen lock and do not share your device or backup files with people you do not trust.", color = PrivacyInk, fontSize = 13.sp, lineHeight = 19.sp)
                 HorizontalDivider()
                 Text("Backups", color = PrivacyPurple, fontWeight = FontWeight.Bold)
-                Text("Backup and restore is not yet available in this build. Do not uninstall MANOVIRA or clear its app storage if you need to keep your locally stored entries.", color = PrivacyInk, fontSize = 13.sp, lineHeight = 19.sp)
+                Text("Create a portable JSON copy of your mood entries, journal, reflections, sleep logs, stress check-ins and growth goals. Backups are saved only where you choose through the Android file picker.", color = PrivacyInk, fontSize = 13.sp, lineHeight = 19.sp)
                 HorizontalDivider()
                 Text("Wellbeing limits", color = PrivacyPurple, fontWeight = FontWeight.Bold)
                 Text("MANOVIRA is an educational self-reflection tool. It does not diagnose, treat, monitor emergencies or replace a qualified professional.", color = PrivacyInk, fontSize = 13.sp, lineHeight = 19.sp)
+            }
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Local backup & restore", color = PrivacyInk, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text("Export creates a JSON file you can keep in a safe location. Restore validates the file before changing anything. Restoring replaces all current saved records in MANOVIRA with the records in that backup; it cannot be merged or undone.", color = PrivacyInk, fontSize = 13.sp, lineHeight = 19.sp)
+                Button(onClick = onExportBackup, modifier = Modifier.fillMaxWidth()) { Text("Create backup") }
+                OutlinedButton(onClick = onImportBackup, modifier = Modifier.fillMaxWidth()) { Text("Restore from backup") }
+                if (backupStatus.isNotBlank()) {
+                    Text(backupStatus, color = if (backupStatus.contains("failed", true)) Color(0xFFB3261E) else PrivacyPurple, fontSize = 12.sp, lineHeight = 17.sp)
+                }
             }
         }
         Card(colors = CardDefaults.cardColors(containerColor = PrivacyLavender), shape = RoundedCornerShape(18.dp)) {
@@ -61,7 +72,7 @@ fun PrivacySettingsScreen(onDeleteAll: () -> Unit) {
             title = { Text("Permanently delete all data?") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("This removes every locally saved MANOVIRA record and resets onboarding. There is no undo and no backup/restore feature in this build.")
+                    Text("This removes every locally saved MANOVIRA record and resets onboarding. There is no undo. Create a backup first if you may need these records later.")
                     OutlinedTextField(
                         value = confirmation,
                         onValueChange = { confirmation = it.take(10) },
