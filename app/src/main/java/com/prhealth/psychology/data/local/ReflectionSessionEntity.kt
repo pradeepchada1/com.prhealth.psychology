@@ -14,5 +14,9 @@ data class ReflectionSessionEntity(
     val responses: String,
     val reflectionSummary: String,
     val ageGroupAtCompletion: String,
-    val completedAtEpochMillis: Long
+    val completedAtEpochMillis: Long,
+    /** Content revision; legacy records are deliberately not assigned a fabricated version. */
+    val contentVersion: String = "legacy",
+    /** Epoch time when the user acknowledged the activity notice; 0 means not recorded. */
+    val acknowledgementAtEpochMillis: Long = 0
 )
