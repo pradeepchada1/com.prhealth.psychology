@@ -148,7 +148,7 @@ private fun ManoviraApp(
         when (tab) {
             0 -> HomeScreen(padding, setup?.displayName.orEmpty(), setup?.ageGroup.orEmpty(), setup?.language.orEmpty(), moodDao, sleepDao, growthGoalDao)
             1 -> MoodJournalScreen(moodDao, journalDao)
-            2 -> ExploreHubScreen(reflectionDao, setup?.ageGroup.orEmpty(), growthGoalDao, stressCheckInDao)
+            2 -> ExploreHubScreen(reflectionDao, setup?.ageGroup.orEmpty(), growthGoalDao, stressCheckInDao, moodDao)
             3 -> LearningLibraryScreen(padding)
             else -> SleepWellbeingScreen(sleepDao)
         }
