@@ -145,7 +145,7 @@ private fun ManoviraApp(
             0 -> HomeScreen(padding, setup?.displayName.orEmpty(), setup?.ageGroup.orEmpty(), setup?.language.orEmpty())
             1 -> MoodJournalScreen(moodDao, journalDao)
             2 -> ExploreHubScreen(reflectionDao, setup?.ageGroup.orEmpty())
-            else -> PlaceholderScreen(padding, "Psychology library", "Explore evidence-aware learning content.")
+            else -> LearningLibraryScreen(padding)
         }
     }
 }
