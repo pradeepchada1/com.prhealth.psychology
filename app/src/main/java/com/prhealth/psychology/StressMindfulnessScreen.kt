@@ -13,6 +13,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import com.prhealth.psychology.data.local.StressCheckInDao
+import com.prhealth.psychology.data.local.StressCheckInEntity
 
 private val CalmInk = Color(0xFF17243B)
 private val CalmPurple = Color(0xFF7052A3)
@@ -20,7 +23,7 @@ private val CalmLavender = Color(0xFFEDE7F6)
 private val CalmTeal = Color(0xFF16A6A0)
 
 @Composable
-fun StressMindfulnessScreen(ageGroup: String) {
+fun StressMindfulnessScreen(ageGroup: String, stressDao: StressCheckInDao) {
     var breathing by remember { mutableStateOf(false) }
     var phase by remember { mutableStateOf("Ready when you are") }
     var round by remember { mutableIntStateOf(0) }
@@ -52,6 +55,7 @@ fun StressMindfulnessScreen(ageGroup: String) {
             Text("Stress & mindfulness", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = CalmInk)
             Text("Small, gentle practices to pause and reconnect with the present.", color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
         }
+        item { StressCheckInCard(stressDao) }
         item {
             Surface(color = CalmLavender, shape = RoundedCornerShape(22.dp)) {
                 Column(
@@ -119,6 +123,67 @@ private fun GroundingStep(number: String, title: String, instruction: String) {
             Column(Modifier.padding(start = 12.dp)) {
                 Text("$number — $title", color = CalmInk, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 Text(instruction, color = Color.Gray, fontSize = 12.sp, lineHeight = 17.sp)
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun StressCheckInCard(dao: StressCheckInDao) {
+    val entries by dao.observeAll().collectAsState(initial = emptyList())
+    val scope = rememberCoroutineScope()
+    var level by remember { mutableIntStateOf(3) }
+    var feeling by remember { mutableStateOf("Tense") }
+    var note by remember { mutableStateOf("") }
+    val labels = listOf("Very low", "Low", "Moderate", "High", "Very high")
+
+    Surface(color = Color.White, shape = RoundedCornerShape(20.dp)) {
+        Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Stress check-in", color = CalmInk, fontWeight = FontWeight.Bold, fontSize = 19.sp)
+            Text("How intense does your stress feel right now?", color = Color.Gray, fontSize = 13.sp)
+            Text("$level / 5 · ${labels[level - 1]}", color = CalmPurple, fontWeight = FontWeight.SemiBold)
+            Slider(value = level.toFloat(), onValueChange = { level = it.toInt().coerceIn(1, 5) }, valueRange = 1f..5f, steps = 3)
+            Text("What best describes how you feel?", color = CalmInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                listOf("Overwhelmed", "Tense", "Restless", "Managing", "At ease").forEach { option ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = feeling == option, onClick = { feeling = option })
+                        Text(option, color = CalmInk, fontSize = 13.sp)
+                    }
+                }
+            }
+            OutlinedTextField(
+                value = note,
+                onValueChange = { note = it.take(500) },
+                label = { Text("Optional note") },
+                placeholder = { Text("Anything you want to remember?") },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 2,
+                shape = RoundedCornerShape(14.dp)
+            )
+            Button(
+                onClick = {
+                    scope.launch {
+                        dao.insert(StressCheckInEntity(level = level, feeling = feeling, note = note.trim(), createdAtEpochMillis = System.currentTimeMillis()))
+                        note = ""
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Save private check-in") }
+            Text("Your rating is a personal snapshot, not a clinical stress test or diagnosis.", color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
+            if (entries.isNotEmpty()) {
+                Divider()
+                Text("Recent check-ins", color = CalmInk, fontWeight = FontWeight.Bold)
+                entries.take(5).forEach { entry ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(entry.createdAtEpochMillis))} · ${entry.level}/5", color = CalmInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text(entry.feeling + if (entry.note.isBlank()) "" else " — ${entry.note}", color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
+                        }
+                        TextButton(onClick = { scope.launch { dao.deleteById(entry.id) } }) { Text("Delete") }
+                    }
+                }
             }
         }
     }
