@@ -8,8 +8,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [MoodEntryEntity::class, JournalEntryEntity::class, ReflectionSessionEntity::class, SleepLogEntity::class],
-    version = 3,
+    entities = [MoodEntryEntity::class, JournalEntryEntity::class, ReflectionSessionEntity::class, SleepLogEntity::class, GrowthGoalEntity::class],
+    version = 4,
     exportSchema = true
 )
 abstract class ManoviraDatabase : RoomDatabase() {
@@ -17,6 +17,7 @@ abstract class ManoviraDatabase : RoomDatabase() {
     abstract fun journalEntryDao(): JournalEntryDao
     abstract fun reflectionSessionDao(): ReflectionSessionDao
     abstract fun sleepLogDao(): SleepLogDao
+    abstract fun growthGoalDao(): GrowthGoalDao
 
     companion object {
         private val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -54,6 +55,25 @@ abstract class ManoviraDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS growth_goals (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        title TEXT NOT NULL,
+                        category TEXT NOT NULL,
+                        description TEXT NOT NULL,
+                        targetDate TEXT NOT NULL,
+                        progressPercent INTEGER NOT NULL,
+                        createdAtEpochMillis INTEGER NOT NULL,
+                        updatedAtEpochMillis INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: ManoviraDatabase? = null
 
@@ -64,7 +84,7 @@ abstract class ManoviraDatabase : RoomDatabase() {
                     ManoviraDatabase::class.java,
                     "manovira_private.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { INSTANCE = it }
             }
