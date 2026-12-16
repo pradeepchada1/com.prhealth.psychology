@@ -15,4 +15,7 @@ interface StressCheckInDao {
 
     @Query("DELETE FROM stress_checkins WHERE id = :entryId")
     suspend fun deleteById(entryId: Long)
+    @Query("DELETE FROM stress_checkins")
+    suspend fun deleteAll()
+
 }
