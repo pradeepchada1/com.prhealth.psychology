@@ -60,7 +60,8 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, ageGroup: String) {
         }
         when (section) {
             "Self-discovery" -> PersonalityExploreScreen(dao, ageGroup)
-             "Stress & mindfulness" -> StressMindfulnessScreen(ageGroup)\n            "Emotional intelligence" -> TopicReflectionScreen(
+            "Stress & mindfulness" -> StressMindfulnessScreen(ageGroup)
+            "Emotional intelligence" -> TopicReflectionScreen(
                 dao = dao,
                 ageGroup = ageGroup,
                 title = "Emotional intelligence",
