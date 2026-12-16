@@ -2,6 +2,8 @@ package com.prhealth.psychology
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,7 +47,7 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, ageGroup: String) {
     var section by remember { mutableStateOf("Self-discovery") }
     Column(Modifier.fillMaxSize().background(Color(0xFFFAF9FC))) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             listOf("Self-discovery", "Emotional intelligence", "Thinking patterns").forEach { item ->
