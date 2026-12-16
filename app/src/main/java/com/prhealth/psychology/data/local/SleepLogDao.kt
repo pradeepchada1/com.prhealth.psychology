@@ -15,4 +15,7 @@ interface SleepLogDao {
 
     @Query("DELETE FROM sleep_logs WHERE id = :logId")
     suspend fun deleteById(logId: Long)
+    @Query("DELETE FROM sleep_logs")
+    suspend fun deleteAll()
+
 }
