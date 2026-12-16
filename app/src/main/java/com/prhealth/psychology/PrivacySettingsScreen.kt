@@ -18,6 +18,7 @@ private val PrivacyLavender = Color(0xFFEDE7F6)
 @Composable
 fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: () -> Unit, onImportBackup: () -> Unit, backupStatus: String) {
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showRestoreDialog by remember { mutableStateOf(false) }
     var confirmation by remember { mutableStateOf("") }
 
     Column(
@@ -46,7 +47,7 @@ fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: () -> Unit, o
                 Text("Local backup & restore", color = PrivacyInk, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                 Text("Export creates a JSON file you can keep in a safe location. Restore validates the file before changing anything. Restoring replaces all current saved records in MANOVIRA with the records in that backup; it cannot be merged or undone.", color = PrivacyInk, fontSize = 13.sp, lineHeight = 19.sp)
                 Button(onClick = onExportBackup, modifier = Modifier.fillMaxWidth()) { Text("Create backup") }
-                OutlinedButton(onClick = onImportBackup, modifier = Modifier.fillMaxWidth()) { Text("Restore from backup") }
+                OutlinedButton(onClick = { showRestoreDialog = true }, modifier = Modifier.fillMaxWidth()) { Text("Restore from backup") }
                 if (backupStatus.isNotBlank()) {
                     Text(backupStatus, color = if (backupStatus.contains("failed", true)) Color(0xFFB3261E) else PrivacyPurple, fontSize = 12.sp, lineHeight = 17.sp)
                 }
@@ -64,6 +65,22 @@ fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: () -> Unit, o
             }
         }
         Text("MANOVIRA does not send your journal or reflection content to a MANOVIRA server. This statement describes the current app build and should be reviewed again before any future online feature is added.", color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
+    }
+
+    if (showRestoreDialog) {
+        AlertDialog(
+            onDismissRequest = { showRestoreDialog = false },
+            title = { Text("Replace current MANOVIRA records?") },
+            text = { Text("Restoring a backup permanently replaces all currently saved mood, journal, reflection, sleep, stress and growth-goal records. This cannot be undone. Continue only if you are sure.") },
+            confirmButton = {
+                TextButton(onClick = { showRestoreDialog = false; onImportBackup() }) {
+                    Text("Choose backup file")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRestoreDialog = false }) { Text("Cancel") }
+            }
+        )
     }
 
     if (showDeleteDialog) {
