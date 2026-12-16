@@ -43,14 +43,14 @@ private val ThinkingPrompts = listOf(
 )
 
 @Composable
-fun ExploreHubScreen(dao: ReflectionSessionDao, ageGroup: String, growthGoalDao: com.prhealth.psychology.data.local.GrowthGoalDao, stressCheckInDao: com.prhealth.psychology.data.local.StressCheckInDao, moodDao: com.prhealth.psychology.data.local.MoodEntryDao) {
+fun ExploreHubScreen(dao: ReflectionSessionDao, ageGroup: String, growthGoalDao: com.prhealth.psychology.data.local.GrowthGoalDao, stressCheckInDao: com.prhealth.psychology.data.local.StressCheckInDao, moodDao: com.prhealth.psychology.data.local.MoodEntryDao, onDeleteAll: () -> Unit) {
     var section by remember { mutableStateOf("Self-discovery") }
     Column(Modifier.fillMaxSize().background(Color(0xFFFAF9FC))) {
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            listOf("Self-discovery", "Emotional intelligence", "Thinking patterns", "Stress & mindfulness", "Personal growth", "My insights", "Support & safety").forEach { item ->
+            listOf("Self-discovery", "Emotional intelligence", "Thinking patterns", "Stress & mindfulness", "Personal growth", "My insights", "Support & safety", "Privacy & settings").forEach { item ->
                 FilterChip(
                     selected = section == item,
                     onClick = { section = item },
@@ -62,6 +62,7 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, ageGroup: String, growthGoalDao:
             "Personal growth" -> PersonalGrowthScreen(growthGoalDao)
             "My insights" -> PersonalInsightsScreen(ageGroup, moodDao, stressCheckInDao)
             "Support & safety" -> SafetySupportScreen()
+            "Privacy & settings" -> PrivacySettingsScreen(onDeleteAll)
             "Self-discovery" -> PersonalityExploreScreen(dao, ageGroup)
             "Stress & mindfulness" -> StressMindfulnessScreen(ageGroup, stressCheckInDao)
             "Emotional intelligence" -> TopicReflectionScreen(
