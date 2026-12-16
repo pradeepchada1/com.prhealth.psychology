@@ -144,7 +144,7 @@ private fun ManoviraApp(
         when (tab) {
             0 -> HomeScreen(padding, setup?.displayName.orEmpty(), setup?.ageGroup.orEmpty(), setup?.language.orEmpty())
             1 -> MoodJournalScreen(moodDao, journalDao)
-            2 -> PersonalityExploreScreen(reflectionDao, setup?.ageGroup.orEmpty())
+            2 -> ExploreHubScreen(reflectionDao, setup?.ageGroup.orEmpty())
             else -> PlaceholderScreen(padding, "Psychology library", "Explore evidence-aware learning content.")
         }
     }
