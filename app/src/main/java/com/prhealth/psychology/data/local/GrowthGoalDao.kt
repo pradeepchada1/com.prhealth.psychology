@@ -20,4 +20,7 @@ interface GrowthGoalDao {
 
     @Query("SELECT * FROM growth_goals ORDER BY updatedAtEpochMillis DESC, id DESC")
     fun observeAll(): Flow<List<GrowthGoalEntity>>
+    @Query("DELETE FROM growth_goals")
+    suspend fun deleteAll()
+
 }
