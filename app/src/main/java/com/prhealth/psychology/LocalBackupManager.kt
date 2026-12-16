@@ -102,7 +102,7 @@ object LocalBackupManager {
             val o = a.getJSONObject(i)
             ReflectionSessionEntity(id(o), text(o, "activityId", 200), text(o, "responses"),
                 text(o, "reflectionSummary"), text(o, "ageGroupAtCompletion", 100), time(o, "completedAtEpochMillis"),
-                text(o, "contentVersion", 50).ifBlank { "legacy" },
+                if (o.has("contentVersion")) text(o, "contentVersion", 50).ifBlank { "legacy" } else "legacy",
                 if (o.has("acknowledgementAtEpochMillis")) time(o, "acknowledgementAtEpochMillis") else 0L)
         } }
         val sleeps = array("sleepLogs").let { a -> (0 until a.length()).map { i ->
