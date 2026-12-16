@@ -10,13 +10,12 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface GrowthGoalDao {
-    @Insert
-
     @Query("SELECT * FROM growth_goals ORDER BY updatedAtEpochMillis ASC, id ASC")
     suspend fun getAll(): List<GrowthGoalEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(entries: List<GrowthGoalEntity>)
+    @Insert
     suspend fun insert(goal: GrowthGoalEntity): Long
 
     @Update
