@@ -103,7 +103,9 @@ fun PersonalityExploreScreen(dao: ReflectionSessionDao, ageGroup: String) {
                             responses = serialized,
                             reflectionSummary = summary,
                             ageGroupAtCompletion = ageGroup,
-                            completedAtEpochMillis = System.currentTimeMillis()
+                            completedAtEpochMillis = System.currentTimeMillis(),
+                            contentVersion = "1.0",
+                            acknowledgementAtEpochMillis = 0L
                         )
                     )
                     latestSummary = summary
@@ -160,6 +162,7 @@ fun PersonalityExploreScreen(dao: ReflectionSessionDao, ageGroup: String) {
                             }
                         }
                         Text(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(session.completedAtEpochMillis)), color = Color.Gray, fontSize = 11.sp)
+                        Text("Content version: ${session.contentVersion} · No acknowledgement step was used", color = Color.Gray, fontSize = 10.sp)
                         Text(session.reflectionSummary, color = Color(0xFF505867), fontSize = 12.sp, lineHeight = 18.sp, maxLines = 4)
                     }
                 }
