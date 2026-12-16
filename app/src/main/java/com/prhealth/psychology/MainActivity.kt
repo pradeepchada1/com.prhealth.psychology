@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
         val database = ManoviraDatabase.getInstance(applicationContext)
         setContent {
             ManoviraTheme {
-                ManoviraApp(database.moodEntryDao(), database.journalEntryDao())
+                ManoviraApp(database.moodEntryDao(), database.journalEntryDao(), database.reflectionSessionDao())
             }
         }
     }
@@ -85,7 +85,8 @@ private fun ManoviraTheme(content: @Composable () -> Unit) {
 @Composable
 private fun ManoviraApp(
     moodDao: com.prhealth.psychology.data.local.MoodEntryDao,
-    journalDao: com.prhealth.psychology.data.local.JournalEntryDao
+    journalDao: com.prhealth.psychology.data.local.JournalEntryDao,
+    reflectionDao: com.prhealth.psychology.data.local.ReflectionSessionDao
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
@@ -143,7 +144,7 @@ private fun ManoviraApp(
         when (tab) {
             0 -> HomeScreen(padding, setup?.displayName.orEmpty(), setup?.ageGroup.orEmpty(), setup?.language.orEmpty())
             1 -> MoodJournalScreen(moodDao, journalDao)
-            2 -> PlaceholderScreen(padding, "Explore yourself", "Discover reflection tools and guided exercises.")
+            2 -> PersonalityExploreScreen(reflectionDao, setup?.ageGroup.orEmpty())
             else -> PlaceholderScreen(padding, "Psychology library", "Explore evidence-aware learning content.")
         }
     }
