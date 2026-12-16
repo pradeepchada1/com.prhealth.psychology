@@ -148,7 +148,17 @@ private fun ManoviraApp(
         when (tab) {
             0 -> HomeScreen(padding, setup?.displayName.orEmpty(), setup?.ageGroup.orEmpty(), setup?.language.orEmpty(), moodDao, sleepDao, growthGoalDao)
             1 -> MoodJournalScreen(moodDao, journalDao)
-            2 -> ExploreHubScreen(reflectionDao, setup?.ageGroup.orEmpty(), growthGoalDao, stressCheckInDao, moodDao)
+            2 -> ExploreHubScreen(reflectionDao, setup?.ageGroup.orEmpty(), growthGoalDao, stressCheckInDao, moodDao) {
+                scope.launch {
+                    moodDao.deleteAll()
+                    journalDao.deleteAll()
+                    reflectionDao.deleteAll()
+                    sleepDao.deleteAll()
+                    growthGoalDao.deleteAll()
+                    stressCheckInDao.deleteAll()
+                    context.manoviraStore.edit { it.clear() }
+                }
+            }
             3 -> LearningLibraryScreen(padding)
             else -> SleepWellbeingScreen(sleepDao)
         }
