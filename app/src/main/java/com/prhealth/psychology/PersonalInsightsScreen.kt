@@ -40,6 +40,24 @@ fun PersonalInsightsScreen(
     val stressAverage = recentStress.takeIf { it.isNotEmpty() }?.map { it.level }?.average()
     val emotionCounts = recentMoods.flatMap { it.emotions.split("|").filter(String::isNotBlank) }
         .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(5)
+    val today = LocalDate.now()
+    val zone = ZoneId.systemDefault()
+    val sevenDaySummaries = (6 downTo 0).map { offset ->
+        val date = today.minusDays(offset.toLong())
+        val dayMoods = recentMoods.filter {
+            java.time.Instant.ofEpochMilli(it.createdAtEpochMillis).atZone(zone).toLocalDate() == date
+        }
+        val dayStress = recentStress.filter {
+            java.time.Instant.ofEpochMilli(it.createdAtEpochMillis).atZone(zone).toLocalDate() == date
+        }
+        DailyInsight(
+            label = date.format(DateTimeFormatter.ofPattern("EEE d")),
+            moodAverage = dayMoods.takeIf { it.isNotEmpty() }?.map { it.intensity }?.average(),
+            stressAverage = dayStress.takeIf { it.isNotEmpty() }?.map { it.level }?.average(),
+            moodCount = dayMoods.size,
+            stressCount = dayStress.size
+        )
+    }
 
     if (!adult) {
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
@@ -81,6 +99,44 @@ fun PersonalInsightsScreen(
         }
         item {
             Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Your last 7 days", color = InsightInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text("Daily averages from the check-ins you saved. Empty days are left blank.", color = Color.Gray, fontSize = 11.sp)
+                    sevenDaySummaries.forEach { day ->
+                        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(day.label, color = InsightInk, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                                Text("${day.moodCount} mood · ${day.stressCount} stress", color = Color.Gray, fontSize = 10.sp)
+                            }
+                            if (day.moodAverage != null) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text("Mood", color = InsightTeal, fontSize = 10.sp, modifier = Modifier.width(42.dp))
+                                    LinearProgressIndicator(
+                                        progress = { (day.moodAverage / 5.0).toFloat() },
+                                        modifier = Modifier.weight(1f).height(7.dp),
+                                        color = InsightTeal
+                                    )
+                                    Text(String.format("%.1f", day.moodAverage), color = InsightInk, fontSize = 10.sp)
+                                }
+                            }
+                            if (day.stressAverage != null) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text("Stress", color = InsightPurple, fontSize = 10.sp, modifier = Modifier.width(42.dp))
+                                    LinearProgressIndicator(
+                                        progress = { (day.stressAverage / 5.0).toFloat() },
+                                        modifier = Modifier.weight(1f).height(7.dp),
+                                        color = InsightPurple
+                                    )
+                                    Text(String.format("%.1f", day.stressAverage), color = InsightInk, fontSize = 10.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Text("Emotions you recorded most", color = InsightInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     if (emotionCounts.isEmpty()) {
@@ -111,6 +167,14 @@ fun PersonalInsightsScreen(
         }
     }
 }
+
+private data class DailyInsight(
+    val label: String,
+    val moodAverage: Double?,
+    val stressAverage: Double?,
+    val moodCount: Int,
+    val stressCount: Int
+)
 
 @Composable
 private fun InsightMetric(label: String, value: String, modifier: Modifier = Modifier) {
