@@ -8,13 +8,12 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ReflectionSessionDao {
-    @Insert
-
     @Query("SELECT * FROM reflection_sessions ORDER BY completedAtEpochMillis ASC, id ASC")
     suspend fun getAll(): List<ReflectionSessionEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(entries: List<ReflectionSessionEntity>)
+    @Insert
     suspend fun insert(session: ReflectionSessionEntity): Long
 
     @Query("SELECT * FROM reflection_sessions ORDER BY completedAtEpochMillis DESC")
