@@ -9,13 +9,12 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface JournalEntryDao {
-    @Insert
-
     @Query("SELECT * FROM journal_entries ORDER BY updatedAtEpochMillis ASC, id ASC")
     suspend fun getAll(): List<JournalEntryEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(entries: List<JournalEntryEntity>)
+    @Insert
     suspend fun insert(entry: JournalEntryEntity): Long
 
     @Update
