@@ -3,6 +3,8 @@ package com.prhealth.psychology
 import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -61,7 +63,7 @@ class MainActivity : ComponentActivity() {
         val database = ManoviraDatabase.getInstance(applicationContext)
         setContent {
             ManoviraTheme {
-                ManoviraApp(database.moodEntryDao(), database.journalEntryDao(), database.reflectionSessionDao(), database.sleepLogDao(), database.growthGoalDao(), database.stressCheckInDao())
+                ManoviraApp(database, database.moodEntryDao(), database.journalEntryDao(), database.reflectionSessionDao(), database.sleepLogDao(), database.growthGoalDao(), database.stressCheckInDao())
             }
         }
     }
@@ -84,6 +86,7 @@ private fun ManoviraTheme(content: @Composable () -> Unit) {
 
 @Composable
 private fun ManoviraApp(
+    database: ManoviraDatabase,
     moodDao: com.prhealth.psychology.data.local.MoodEntryDao,
     journalDao: com.prhealth.psychology.data.local.JournalEntryDao,
     reflectionDao: com.prhealth.psychology.data.local.ReflectionSessionDao,
@@ -93,6 +96,29 @@ private fun ManoviraApp(
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
+    var backupStatus by remember { mutableStateOf("") }
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) scope.launch {
+            backupStatus = "Creating backup…"
+            try {
+                LocalBackupManager.exportTo(context, database, uri)
+                backupStatus = "Backup created successfully. Keep the JSON file somewhere safe."
+            } catch (error: Exception) {
+                backupStatus = "Backup failed: ${error.message ?: "Unable to write the file."}"
+            }
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            backupStatus = "Checking backup…"
+            try {
+                val count = LocalBackupManager.restoreFrom(context, database, uri)
+                backupStatus = "Restore complete. $count records were restored. Existing app records were replaced."
+            } catch (error: Exception) {
+                backupStatus = "Restore failed. No records were changed. ${error.message ?: "The file could not be read."}"
+            }
+        }
+    }
     val setup by context.manoviraStore.data.map { prefs ->
         UserSetup(
             complete = prefs[KEY_SETUP_COMPLETE] ?: false,
@@ -148,7 +174,7 @@ private fun ManoviraApp(
         when (tab) {
             0 -> HomeScreen(padding, setup?.displayName.orEmpty(), setup?.ageGroup.orEmpty(), setup?.language.orEmpty(), moodDao, sleepDao, growthGoalDao)
             1 -> MoodJournalScreen(moodDao, journalDao)
-            2 -> ExploreHubScreen(reflectionDao, setup?.ageGroup.orEmpty(), growthGoalDao, stressCheckInDao, moodDao) {
+            2 -> ExploreHubScreen(reflectionDao, setup?.ageGroup.orEmpty(), growthGoalDao, stressCheckInDao, moodDao, onDeleteAll = {
                 scope.launch {
                     moodDao.deleteAll()
                     journalDao.deleteAll()
@@ -158,7 +184,13 @@ private fun ManoviraApp(
                     stressCheckInDao.deleteAll()
                     context.manoviraStore.edit { it.clear() }
                 }
-            }
+            }, onExportBackup = {
+                backupStatus = ""
+                exportLauncher.launch("MANOVIRA-Backup.json")
+            }, onImportBackup = {
+                backupStatus = ""
+                importLauncher.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
+            }, backupStatus = backupStatus)
             3 -> LearningLibraryScreen(padding)
             else -> SleepWellbeingScreen(sleepDao)
         }
