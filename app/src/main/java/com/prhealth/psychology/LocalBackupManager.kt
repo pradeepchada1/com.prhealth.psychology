@@ -37,6 +37,8 @@ object LocalBackupManager {
                     put("id", e.id); put("activityId", e.activityId); put("responses", e.responses)
                     put("reflectionSummary", e.reflectionSummary); put("ageGroupAtCompletion", e.ageGroupAtCompletion)
                     put("completedAtEpochMillis", e.completedAtEpochMillis)
+                    put("contentVersion", e.contentVersion)
+                    put("acknowledgementAtEpochMillis", e.acknowledgementAtEpochMillis)
                 }) }
             })
             put("sleepLogs", JSONArray().apply {
@@ -99,7 +101,9 @@ object LocalBackupManager {
         val reflections = array("reflectionSessions").let { a -> (0 until a.length()).map { i ->
             val o = a.getJSONObject(i)
             ReflectionSessionEntity(id(o), text(o, "activityId", 200), text(o, "responses"),
-                text(o, "reflectionSummary"), text(o, "ageGroupAtCompletion", 100), time(o, "completedAtEpochMillis"))
+                text(o, "reflectionSummary"), text(o, "ageGroupAtCompletion", 100), time(o, "completedAtEpochMillis"),
+                text(o, "contentVersion", 50).ifBlank { "legacy" },
+                if (o.has("acknowledgementAtEpochMillis")) time(o, "acknowledgementAtEpochMillis") else 0L)
         } }
         val sleeps = array("sleepLogs").let { a -> (0 until a.length()).map { i ->
             val o = a.getJSONObject(i)
