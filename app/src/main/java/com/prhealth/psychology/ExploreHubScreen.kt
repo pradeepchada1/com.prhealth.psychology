@@ -164,7 +164,7 @@ private fun TopicReflectionScreen(
                         } + "."
                         val serialized = prompts.joinToString(";") { "${it.id}:${answers[it.id] ?: 0}" }
                         scope.launch {
-                            dao.insert(ReflectionSessionEntity(activityId = activityId, responses = serialized, reflectionSummary = summary, ageGroupAtCompletion = ageGroup, completedAtEpochMillis = System.currentTimeMillis()))
+                            dao.insert(ReflectionSessionEntity(activityId = activityId, responses = serialized, reflectionSummary = summary, ageGroupAtCompletion = ageGroup, completedAtEpochMillis = System.currentTimeMillis(), contentVersion = "1.0", acknowledgementAtEpochMillis = 0L))
                             result = summary
                         }
                     },
@@ -200,6 +200,7 @@ private fun TopicReflectionScreen(
             Surface(color = Color.White, shape = RoundedCornerShape(15.dp)) {
                 Column(Modifier.padding(14.dp)) {
                     Text(java.text.DateFormat.getDateTimeInstance().format(java.util.Date(session.completedAtEpochMillis)), color = Color.Gray, fontSize = 11.sp)
+                    Text("Content version: ${session.contentVersion} · No acknowledgement step was used", color = Color.Gray, fontSize = 10.sp)
                     Text(session.reflectionSummary, color = ExploreInk, fontSize = 12.sp, lineHeight = 18.sp)
                     TextButton(onClick = { scope.launch { dao.deleteById(session.id) } }) { Text("Delete reflection") }
                 }
