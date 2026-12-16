@@ -1,0 +1,123 @@
+package com.prhealth.psychology
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.prhealth.psychology.data.local.MoodEntryDao
+import com.prhealth.psychology.data.local.StressCheckInDao
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+private val InsightInk = Color(0xFF17243B)
+private val InsightPurple = Color(0xFF7052A3)
+private val InsightMist = Color(0xFFEDE7F6)
+private val InsightTeal = Color(0xFF16A6A0)
+
+@Composable
+fun PersonalInsightsScreen(
+    ageGroup: String,
+    moodDao: MoodEntryDao,
+    stressDao: StressCheckInDao
+) {
+    val moods by moodDao.observeAll().collectAsState(initial = emptyList())
+    val stresses by stressDao.observeAll().collectAsState(initial = emptyList())
+    val adult = ageGroup == "18 years or older"
+    val cutoff = remember {
+        LocalDate.now().minusDays(29).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    }
+    val recentMoods = moods.filter { it.createdAtEpochMillis >= cutoff }
+    val recentStress = stresses.filter { it.createdAtEpochMillis >= cutoff }
+    val moodAverage = recentMoods.takeIf { it.isNotEmpty() }?.map { it.intensity }?.average()
+    val stressAverage = recentStress.takeIf { it.isNotEmpty() }?.map { it.level }?.average()
+    val emotionCounts = recentMoods.flatMap { it.emotions.split("|").filter(String::isNotBlank) }
+        .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(5)
+
+    if (!adult) {
+        Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
+            Text("Personal insights are not enabled for this age group yet", color = InsightInk, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            Text("Age-appropriate insight experiences need specialist review before activation. Your existing entries remain stored locally.", color = Color.Gray, lineHeight = 20.sp)
+        }
+        return
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().background(Color(0xFFFAF9FC)),
+        contentPadding = PaddingValues(20.dp),
+        verticalArrangement = Arrangement.spacedBy(13.dp)
+    ) {
+        item {
+            Text("Your personal insights", color = InsightInk, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Text("A simple view of the records you chose to save over the last 30 days.", color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
+        }
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                InsightMetric("Mood check-ins", recentMoods.size.toString(), Modifier.weight(1f))
+                InsightMetric("Stress check-ins", recentStress.size.toString(), Modifier.weight(1f))
+            }
+        }
+        item {
+            Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("YOUR SELF-RATINGS", color = InsightPurple, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    Text("Average mood intensity", color = InsightInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Text(moodAverage?.let { "${String.format("%.1f", it)} / 5" } ?: "No mood ratings yet", color = InsightInk, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    if (moodAverage != null) LinearProgressIndicator(progress = { (moodAverage / 5.0).toFloat() }, modifier = Modifier.fillMaxWidth(), color = InsightTeal)
+                    Divider()
+                    Text("Average stress intensity", color = InsightInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Text(stressAverage?.let { "${String.format("%.1f", it)} / 5" } ?: "No stress ratings yet", color = InsightInk, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    if (stressAverage != null) LinearProgressIndicator(progress = { (stressAverage / 5.0).toFloat() }, modifier = Modifier.fillMaxWidth(), color = InsightPurple)
+                }
+            }
+        }
+        item {
+            Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text("Emotions you recorded most", color = InsightInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    if (emotionCounts.isEmpty()) {
+                        Text("Emotion patterns will appear after you save mood check-ins with emotions selected.", color = Color.Gray, fontSize = 12.sp)
+                    } else {
+                        emotionCounts.forEach { entry ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(entry.key, color = InsightInk, fontSize = 13.sp)
+                                Text("${entry.value} entries", color = InsightPurple, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                            LinearProgressIndicator(
+                                progress = { entry.value.toFloat() / emotionCounts.first().value.coerceAtLeast(1) },
+                                modifier = Modifier.fillMaxWidth(),
+                                color = InsightTeal
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Surface(color = InsightMist, shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("How to read these insights", color = InsightInk, fontWeight = FontWeight.Bold)
+                    Text("These summaries count and average only the entries you recorded. They do not explain why you felt a certain way, predict future feelings, compare you with other people or measure a mental-health condition. Mood and stress ratings are separate and are not treated as equivalent.", color = InsightInk, fontSize = 12.sp, lineHeight = 18.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InsightMetric(label: String, value: String, modifier: Modifier = Modifier) {
+    Surface(modifier = modifier, color = InsightMist, shape = RoundedCornerShape(16.dp)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(value, color = InsightPurple, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(label, color = InsightInk, fontSize = 11.sp)
+        }
+    }
+}
