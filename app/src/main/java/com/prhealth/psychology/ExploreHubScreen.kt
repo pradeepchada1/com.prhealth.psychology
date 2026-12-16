@@ -43,14 +43,14 @@ private val ThinkingPrompts = listOf(
 )
 
 @Composable
-fun ExploreHubScreen(dao: ReflectionSessionDao, ageGroup: String, growthGoalDao: com.prhealth.psychology.data.local.GrowthGoalDao, stressCheckInDao: com.prhealth.psychology.data.local.StressCheckInDao) {
+fun ExploreHubScreen(dao: ReflectionSessionDao, ageGroup: String, growthGoalDao: com.prhealth.psychology.data.local.GrowthGoalDao, stressCheckInDao: com.prhealth.psychology.data.local.StressCheckInDao, moodDao: com.prhealth.psychology.data.local.MoodEntryDao) {
     var section by remember { mutableStateOf("Self-discovery") }
     Column(Modifier.fillMaxSize().background(Color(0xFFFAF9FC))) {
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            listOf("Self-discovery", "Emotional intelligence", "Thinking patterns", "Stress & mindfulness", "Personal growth").forEach { item ->
+            listOf("Self-discovery", "Emotional intelligence", "Thinking patterns", "Stress & mindfulness", "Personal growth", "My insights").forEach { item ->
                 FilterChip(
                     selected = section == item,
                     onClick = { section = item },
@@ -60,6 +60,7 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, ageGroup: String, growthGoalDao:
         }
         when (section) {
             "Personal growth" -> PersonalGrowthScreen(growthGoalDao)
+            "My insights" -> PersonalInsightsScreen(ageGroup, moodDao, stressCheckInDao)
             "Self-discovery" -> PersonalityExploreScreen(dao, ageGroup)
             "Stress & mindfulness" -> StressMindfulnessScreen(ageGroup, stressCheckInDao)
             "Emotional intelligence" -> TopicReflectionScreen(
