@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [MoodEntryEntity::class, JournalEntryEntity::class, ReflectionSessionEntity::class, SleepLogEntity::class, GrowthGoalEntity::class, StressCheckInEntity::class],
-    version = 5,
+    version = 6,
     exportSchema = true
 )
 abstract class ManoviraDatabase : RoomDatabase() {
@@ -91,6 +91,13 @@ abstract class ManoviraDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE reflection_sessions ADD COLUMN contentVersion TEXT NOT NULL DEFAULT 'legacy'")
+                database.execSQL("ALTER TABLE reflection_sessions ADD COLUMN acknowledgementAtEpochMillis INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         @Volatile
         private var INSTANCE: ManoviraDatabase? = null
 
@@ -101,7 +108,7 @@ abstract class ManoviraDatabase : RoomDatabase() {
                     ManoviraDatabase::class.java,
                     "manovira_private.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .build()
                     .also { INSTANCE = it }
             }
