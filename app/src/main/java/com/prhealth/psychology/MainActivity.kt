@@ -28,6 +28,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import com.prhealth.psychology.data.local.ManoviraDatabase
 
 private val Context.manoviraStore by preferencesDataStore(name = "manovira_preferences")
 private val KEY_SETUP_COMPLETE = booleanPreferencesKey("setup_complete")
@@ -57,7 +58,12 @@ private val Page = Color(0xFFFAF9FC)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { ManoviraTheme { ManoviraApp() } }
+        val database = ManoviraDatabase.getInstance(applicationContext)
+        setContent {
+            ManoviraTheme {
+                ManoviraApp(database.moodEntryDao(), database.journalEntryDao())
+            }
+        }
     }
 }
 
@@ -77,7 +83,10 @@ private fun ManoviraTheme(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun ManoviraApp() {
+private fun ManoviraApp(
+    moodDao: com.prhealth.psychology.data.local.MoodEntryDao,
+    journalDao: com.prhealth.psychology.data.local.JournalEntryDao
+) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     val setup by context.manoviraStore.data.map { prefs ->
@@ -133,7 +142,7 @@ private fun ManoviraApp() {
     ) { padding ->
         when (tab) {
             0 -> HomeScreen(padding, setup?.displayName.orEmpty(), setup?.ageGroup.orEmpty(), setup?.language.orEmpty())
-            1 -> PlaceholderScreen(padding, "Mood check-in", "Pause and notice how you feel.")
+            1 -> MoodJournalScreen(moodDao, journalDao)
             2 -> PlaceholderScreen(padding, "Explore yourself", "Discover reflection tools and guided exercises.")
             else -> PlaceholderScreen(padding, "Psychology library", "Explore evidence-aware learning content.")
         }
