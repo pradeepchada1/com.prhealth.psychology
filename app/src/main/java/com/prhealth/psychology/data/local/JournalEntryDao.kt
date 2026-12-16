@@ -19,4 +19,7 @@ interface JournalEntryDao {
 
     @Query("DELETE FROM journal_entries WHERE id = :entryId")
     suspend fun deleteById(entryId: Long)
+    @Query("DELETE FROM journal_entries")
+    suspend fun deleteAll()
+
 }
