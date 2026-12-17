@@ -165,6 +165,7 @@ private fun ManoviraApp(
     }
 
     var tab by remember { mutableIntStateOf(0) }
+    var exploreSection by remember { mutableStateOf("Self-discovery") }
     Scaffold(
         containerColor = Page,
         bottomBar = {
@@ -178,9 +179,9 @@ private fun ManoviraApp(
         }
     ) { padding ->
         when (tab) {
-            0 -> HomeScreen(padding, setup?.displayName.orEmpty(), setup?.ageGroup.orEmpty(), setup?.language.orEmpty(), moodDao, sleepDao, growthGoalDao, stressCheckInDao, onMood = { tab = 1 }, onSelfDiscovery = { tab = 2 }, onEmotionalWellbeing = { tab = 2 }, onLibrary = { tab = 3 })
+            0 -> HomeScreen(padding, setup?.displayName.orEmpty(), setup?.ageGroup.orEmpty(), setup?.language.orEmpty(), moodDao, sleepDao, growthGoalDao, stressCheckInDao, onMood = { tab = 1 }, onSelfDiscovery = { exploreSection = "Self-discovery"; tab = 2 }, onEmotionalWellbeing = { exploreSection = "Stress & mindfulness"; tab = 2 }, onLibrary = { tab = 3 })
             1 -> MoodJournalScreen(moodDao, journalDao)
-            2 -> ExploreHubScreen(reflectionDao, journalDao, setup?.ageGroup.orEmpty(), growthGoalDao, stressCheckInDao, moodDao, sleepDao, initialSection = "Self-discovery", onDeleteAll = {
+            2 -> ExploreHubScreen(reflectionDao, journalDao, setup?.ageGroup.orEmpty(), growthGoalDao, stressCheckInDao, moodDao, sleepDao, initialSection = exploreSection, onDeleteAll = {
                 scope.launch {
                     moodDao.deleteAll()
                     journalDao.deleteAll()
