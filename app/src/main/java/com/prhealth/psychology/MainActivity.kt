@@ -118,6 +118,8 @@ private fun ManoviraApp(
         if (uri != null) scope.launch {
             backupStatus = "Checking backup…"
             try {
+                val verified = LocalBackupManager.validateBackup(context, uri)
+                backupStatus = "Backup verified again: ${verified.totalRecords} records. Restoring…"
                 val count = LocalBackupManager.restoreFrom(context, database, uri)
                 backupStatus = "Restore complete. $count records were restored. Existing app records were replaced."
             } catch (error: Exception) {
