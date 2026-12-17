@@ -246,7 +246,7 @@ object LocalBackupManager {
                 }
             }
         }
-        editor.apply()
+        check(editor.commit()) { "Could not save restored local settings." }
     }
 
     private fun validateLocalPreferences(root: JSONObject) {
@@ -386,27 +386,43 @@ object LocalBackupManager {
                 text(o, "feeling", 100), text(o, "note"), time(o, "createdAtEpochMillis"))
         } }
 
-        database.withTransaction {
-            database.moodEntryDao().deleteAll()
-            database.journalEntryDao().deleteAll()
-            database.reflectionSessionDao().deleteAll()
-            database.sleepLogDao().deleteAll()
-            database.growthGoalDao().deleteAll()
-            database.stressCheckInDao().deleteAll()
-            database.moodEntryDao().insertAll(moods)
-            database.journalEntryDao().insertAll(journals)
-            database.reflectionSessionDao().insertAll(reflections)
-            database.sleepLogDao().insertAll(sleeps)
-            database.growthGoalDao().insertAll(goals)
-            database.stressCheckInDao().insertAll(stress)
+        val preferenceGroups = listOf("aneuro_habit_checkins", "aneuro_daily_practice", "aneuro_learning_progress")
+        val previousLocalPreferences = preferenceGroups.associateWith { sharedPreferencesToJson(context, it) }
+        val previousDataStorePreferences = dataStorePreferencesToJson(context)
+        try {
+            if (root.has("localPreferences")) {
+                val preferences = root.getJSONObject("localPreferences")
+                restoreSharedPreferences(context, "aneuro_habit_checkins", preferences.optJSONObject("aneuro_habit_checkins"))
+                restoreSharedPreferences(context, "aneuro_daily_practice", preferences.optJSONObject("aneuro_daily_practice"))
+                restoreSharedPreferences(context, "aneuro_learning_progress", preferences.optJSONObject("aneuro_learning_progress"))
+            }
+            root.optJSONObject("dataStorePreferences")?.let { restoreDataStorePreferences(context, it) }
+
+            database.withTransaction {
+                database.moodEntryDao().deleteAll()
+                database.journalEntryDao().deleteAll()
+                database.reflectionSessionDao().deleteAll()
+                database.sleepLogDao().deleteAll()
+                database.growthGoalDao().deleteAll()
+                database.stressCheckInDao().deleteAll()
+                database.moodEntryDao().insertAll(moods)
+                database.journalEntryDao().insertAll(journals)
+                database.reflectionSessionDao().insertAll(reflections)
+                database.sleepLogDao().insertAll(sleeps)
+                database.growthGoalDao().insertAll(goals)
+                database.stressCheckInDao().insertAll(stress)
+            }
+        } catch (failure: Exception) {
+            val rollbackResults = mutableListOf<Boolean>()
+            rollbackResults += runCatching { restoreDataStorePreferences(context, previousDataStorePreferences); true }.getOrDefault(false)
+            previousLocalPreferences.forEach { (name, values) ->
+                rollbackResults += runCatching { restoreSharedPreferences(context, name, values); true }.getOrDefault(false)
+            }
+            if (rollbackResults.any { !it }) {
+                throw IllegalStateException("Restore failed and settings rollback could not be confirmed. Keep this app open and contact support.", failure)
+            }
+            throw failure
         }
-        if (root.has("localPreferences")) {
-            val preferences = root.getJSONObject("localPreferences")
-            restoreSharedPreferences(context, "aneuro_habit_checkins", preferences.optJSONObject("aneuro_habit_checkins"))
-            restoreSharedPreferences(context, "aneuro_daily_practice", preferences.optJSONObject("aneuro_daily_practice"))
-            restoreSharedPreferences(context, "aneuro_learning_progress", preferences.optJSONObject("aneuro_learning_progress"))
-        }
-        root.optJSONObject("dataStorePreferences")?.let { restoreDataStorePreferences(context, it) }
         return moods.size + journals.size + reflections.size + sleeps.size + goals.size + stress.size
     }
 }
