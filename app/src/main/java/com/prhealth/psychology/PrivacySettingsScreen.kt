@@ -17,7 +17,14 @@ private val PrivacyPurple = Color(0xFF7052A3)
 private val PrivacyLavender = Color(0xFFEDE7F6)
 
 @Composable
-fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: () -> Unit, onImportBackup: () -> Unit, onValidateBackup: () -> Unit, backupStatus: String, backupHistoryJson: String) {
+fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: (String) -> Unit, onImportBackup: (String) -> Unit, onValidateBackup: (String) -> Unit, backupStatus: String, backupHistoryJson: String) {
+    var showExportPasswordDialog by remember { mutableStateOf(false) }
+    var showValidatePasswordDialog by remember { mutableStateOf(false) }
+    var showRestorePasswordDialog by remember { mutableStateOf(false) }
+    var exportPassword by remember { mutableStateOf("") }
+    var confirmExportPassword by remember { mutableStateOf("") }
+    var validationPassword by remember { mutableStateOf("") }
+    var restorePassword by remember { mutableStateOf("") }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showRestoreDialog by remember { mutableStateOf(false) }
     var restoreSafetyAcknowledged by remember { mutableStateOf(false) }
@@ -54,7 +61,7 @@ fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: () -> Unit, o
                 Text("Anyone who can unlock your device or access an unprotected backup may be able to view your information. Use a secure screen lock and do not share your device or backup files with people you do not trust.", color = PrivacyInk, fontSize = 13.sp, lineHeight = 19.sp)
                 HorizontalDivider()
                 Text("Backups", color = PrivacyPurple, fontWeight = FontWeight.Bold)
-                Text("Create a portable JSON copy of your mood entries, journal, reflections, sleep logs, stress check-ins and growth goals. Backups are saved only where you choose through the Android file picker.", color = PrivacyInk, fontSize = 13.sp, lineHeight = 19.sp)
+                Text("Create a portable, password-encrypted JSON copy of your personal entries and local settings. Encryption happens on this device before the file is written; A-Neuro does not upload your backup.", color = PrivacyInk, fontSize = 13.sp, lineHeight = 19.sp)
                 HorizontalDivider()
                 Text("Wellbeing limits", color = PrivacyPurple, fontWeight = FontWeight.Bold)
                 Text("A-Neuro is an educational self-reflection tool. It does not diagnose, treat, monitor emergencies or replace a qualified professional.", color = PrivacyInk, fontSize = 13.sp, lineHeight = 19.sp)
@@ -63,12 +70,12 @@ fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: () -> Unit, o
         Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
             Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Local backup & restore", color = PrivacyInk, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                Text("Export creates a readable, unencrypted JSON file containing sensitive personal entries. Keep it in a secure location and do not share it casually. Restore validates the file before changing anything. Restoring replaces all current saved records in A-Neuro with the records in that backup; it cannot be merged or undone.", color = PrivacyInk, fontSize = 13.sp, lineHeight = 19.sp)
-                Button(onClick = onExportBackup, modifier = Modifier.fillMaxWidth()) { Text("Create backup") }
-                OutlinedButton(onClick = onValidateBackup, modifier = Modifier.fillMaxWidth()) { Text("Validate existing backup") }
+                Text("New backups use AES-256-GCM encryption with a password-derived key. Your password is never saved by A-Neuro. Remember it: a forgotten password cannot be recovered. Existing unencrypted Version 1 and Version 2 backups remain supported.", color = PrivacyInk, fontSize = 13.sp, lineHeight = 19.sp)
+                Button(onClick = { exportPassword = ""; confirmExportPassword = ""; showExportPasswordDialog = true }, modifier = Modifier.fillMaxWidth()) { Text("Create encrypted backup") }
+                OutlinedButton(onClick = { validationPassword = ""; showValidatePasswordDialog = true }, modifier = Modifier.fillMaxWidth()) { Text("Validate existing backup") }
                 Text("The contents report checks six record groups: mood entries, journal entries, reflection sessions, sleep logs, growth goals and stress check-ins. Version 2 backups also include three local settings groups: habit check-ins, daily practice progress and learning progress. Use validation on the exact file you plan to restore to see its recorded counts and export date. Older version 1 backups remain supported but do not contain these local settings.", color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
                 OutlinedButton(onClick = { restoreSafetyAcknowledged = false; showRestoreDialog = true }, modifier = Modifier.fillMaxWidth()) { Text("Restore from backup") }
-                Text("Validation checks the backup format, version, required data groups and record structure. It does not restore or modify your data. It is a structural check, not a guarantee that every record will work in every future app version.", color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
+                Text("Encrypted backups require their password before content is decrypted or validated. Unencrypted Version 1 and Version 2 backups can still be validated without a password. Validation never modifies app data.", color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
                 if (backupStatus.isNotBlank()) {
                     Text(backupStatus, color = if (backupStatus.contains("failed", true)) Color(0xFFB3261E) else PrivacyPurple, fontSize = 12.sp, lineHeight = 17.sp)
                 }
@@ -92,7 +99,7 @@ fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: () -> Unit, o
                     Text("Last successful backup: $backupDate", color = PrivacyInk, fontSize = 12.sp)
                     if (backupReminderDue) {
                         Text("It may be time to create a fresh backup. Your existing records have not been changed.", color = PrivacyPurple, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                        Button(onClick = onExportBackup, modifier = Modifier.fillMaxWidth()) { Text("Create backup now") }
+                        Button(onClick = { exportPassword = ""; confirmExportPassword = ""; showExportPasswordDialog = true }, modifier = Modifier.fillMaxWidth()) { Text("Create encrypted backup now") }
                     } else {
                         Text("Your weekly backup reminder is enabled.", color = PrivacyPurple, fontSize = 12.sp)
                     }
@@ -148,13 +155,66 @@ fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: () -> Unit, o
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showRestoreDialog = false; onImportBackup() }, enabled = restoreSafetyAcknowledged) {
-                    Text("Continue to choose file")
+                TextButton(onClick = { showRestoreDialog = false; restorePassword = ""; showRestorePasswordDialog = true }, enabled = restoreSafetyAcknowledged) {
+                    Text("Continue")
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showRestoreDialog = false }) { Text("Cancel") }
             }
+        )
+    }
+
+
+    if (showExportPasswordDialog) {
+        AlertDialog(
+            onDismissRequest = { showExportPasswordDialog = false; exportPassword = ""; confirmExportPassword = "" },
+            title = { Text("Protect your backup") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Choose a password to encrypt this backup. Use at least 8 characters and keep it somewhere safe. A-Neuro cannot recover a forgotten password.")
+                    OutlinedTextField(value = exportPassword, onValueChange = { exportPassword = it }, label = { Text("Backup password") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = confirmExportPassword, onValueChange = { confirmExportPassword = it }, label = { Text("Confirm password") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    if (exportPassword.isNotEmpty() && confirmExportPassword.isNotEmpty() && exportPassword != confirmExportPassword) {
+                        Text("Passwords do not match.", color = Color(0xFFB3261E), fontSize = 12.sp)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showExportPasswordDialog = false; onExportBackup(exportPassword); exportPassword = ""; confirmExportPassword = "" },
+                    enabled = exportPassword.length >= 8 && exportPassword == confirmExportPassword) { Text("Continue") }
+            },
+            dismissButton = { TextButton(onClick = { showExportPasswordDialog = false; exportPassword = ""; confirmExportPassword = "" }) { Text("Cancel") } }
+        )
+    }
+
+    if (showValidatePasswordDialog) {
+        AlertDialog(
+            onDismissRequest = { showValidatePasswordDialog = false; validationPassword = "" },
+            title = { Text("Validate backup") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Enter the password for an encrypted backup. Leave blank only for an older unencrypted Version 1 or Version 2 backup.")
+                    OutlinedTextField(value = validationPassword, onValueChange = { validationPassword = it }, label = { Text("Backup password (if encrypted)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                }
+            },
+            confirmButton = { TextButton(onClick = { showValidatePasswordDialog = false; onValidateBackup(validationPassword); validationPassword = "" }) { Text("Choose backup") } },
+            dismissButton = { TextButton(onClick = { showValidatePasswordDialog = false; validationPassword = "" }) { Text("Cancel") } }
+        )
+    }
+
+    if (showRestorePasswordDialog) {
+        AlertDialog(
+            onDismissRequest = { showRestorePasswordDialog = false; restorePassword = "" },
+            title = { Text("Unlock backup") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Enter the password before A-Neuro decrypts or validates an encrypted backup. Leave blank only for an older unencrypted Version 1 or Version 2 backup.")
+                    OutlinedTextField(value = restorePassword, onValueChange = { restorePassword = it }, label = { Text("Backup password (if encrypted)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                }
+            },
+            confirmButton = { TextButton(onClick = { showRestorePasswordDialog = false; onImportBackup(restorePassword); restorePassword = "" }) { Text("Choose backup") } },
+            dismissButton = { TextButton(onClick = { showRestorePasswordDialog = false; restorePassword = "" }) { Text("Cancel") } }
         )
     }
 
