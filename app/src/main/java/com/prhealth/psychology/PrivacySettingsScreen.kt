@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -173,8 +174,8 @@ fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: (String) -> U
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Choose a password to encrypt this backup. Use at least 8 characters and keep it somewhere safe. A-Neuro cannot recover a forgotten password.")
-                    OutlinedTextField(value = exportPassword, onValueChange = { exportPassword = it }, label = { Text("Backup password") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = confirmExportPassword, onValueChange = { confirmExportPassword = it }, label = { Text("Confirm password") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = exportPassword, onValueChange = { exportPassword = it }, label = { Text("Backup password") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = confirmExportPassword, onValueChange = { confirmExportPassword = it }, label = { Text("Confirm password") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
                     if (exportPassword.isNotEmpty() && confirmExportPassword.isNotEmpty() && exportPassword != confirmExportPassword) {
                         Text("Passwords do not match.", color = Color(0xFFB3261E), fontSize = 12.sp)
                     }
@@ -195,7 +196,7 @@ fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: (String) -> U
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Enter the password for an encrypted backup. Leave blank only for an older unencrypted Version 1 or Version 2 backup.")
-                    OutlinedTextField(value = validationPassword, onValueChange = { validationPassword = it }, label = { Text("Backup password (if encrypted)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = validationPassword, onValueChange = { validationPassword = it }, label = { Text("Backup password (if encrypted)") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
                 }
             },
             confirmButton = { TextButton(onClick = { showValidatePasswordDialog = false; onValidateBackup(validationPassword); validationPassword = "" }) { Text("Choose backup") } },
