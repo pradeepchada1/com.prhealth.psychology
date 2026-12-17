@@ -193,6 +193,16 @@ fun ManoviraCompanionScreen(journalDao: JournalEntryDao, ageGroup: String) {
             else -> Long.MIN_VALUE
         }
         val allSaved = entries.filter { it.entryType == "COMPANION" }
+        val sevenDayCutoff = todayStart - 6L * 24 * 60 * 60 * 1000
+        val recentReflections = allSaved.filter { it.createdAtEpochMillis >= sevenDayCutoff }
+        val reflectionDays = recentReflections.map { entry ->
+            java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+                .format(java.util.Date(entry.createdAtEpochMillis))
+        }.distinct().size
+        val mostExploredTheme = recentReflections
+            .map { it.title.substringAfter("Companion · ", "Other") }
+            .groupingBy { it }.eachCount()
+            .maxByOrNull { it.value }?.key
         val filteredSaved = allSaved.filter { entry ->
             val matchesText = historyQuery.isBlank() ||
                 entry.title.contains(historyQuery.trim(), ignoreCase = true) ||
@@ -203,6 +213,27 @@ fun ManoviraCompanionScreen(journalDao: JournalEntryDao, ageGroup: String) {
             filteredSaved.sortedByDescending { it.updatedAtEpochMillis }
         } else {
             filteredSaved.sortedBy { it.updatedAtEpochMillis }
+        }
+        item {
+            Surface(color = Color.White, shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Your reflection rhythm · last 7 days", color = CompanionInk, fontWeight = FontWeight.SemiBold)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column {
+                            Text(recentReflections.size.toString(), color = CompanionPurple, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                            Text("Reflections", color = Color.Gray, fontSize = 11.sp)
+                        }
+                        Column {
+                            Text("$reflectionDays / 7", color = CompanionPurple, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                            Text("Days you reflected", color = Color.Gray, fontSize = 11.sp)
+                        }
+                    }
+                    if (mostExploredTheme != null) {
+                        Text("Most explored: $mostExploredTheme", color = Color.Gray, fontSize = 11.sp)
+                    }
+                    Text("A gentle overview, not a target or a measure of wellbeing.", color = Color.Gray, fontSize = 10.sp)
+                }
+            }
         }
         item {
             Text(
