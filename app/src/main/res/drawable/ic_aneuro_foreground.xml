@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <!-- Neural Bloom brain silhouette -->
+    <path
+        android:pathData="M50,13 C34,13 22,25 22,40 C22,51 29,59 39,66 C45,71 48,75 48,82 L54,82 C54,75 57,71 63,66 C73,59 80,51 80,40 C80,25 68,13 50,13 Z"
+        android:fillColor="#06343C"
+        android:strokeColor="#F1FFFF"
+        android:strokeWidth="4.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Integrated A monogram -->
+    <path
+        android:pathData="M34,69 L50,30 L66,69 M41,54 L59,54"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="4.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Neural pathways -->
+    <path
+        android:pathData="M50,22 L50,40 M36,43 L50,52 L64,43 M50,55 L50,72"
+        android:fillColor="#00000000"
+        android:strokeColor="#BAFFED"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Neural connection nodes -->
+    <path android:pathData="M50,22 m-3.8,0 a3.8,3.8 0,1 0,7.6 0 a3.8,3.8 0,1 0,-7.6 0" android:fillColor="#FFFFFF" />
+    <path android:pathData="M36,43 m-3.8,0 a3.8,3.8 0,1 0,7.6 0 a3.8,3.8 0,1 0,-7.6 0" android:fillColor="#FFFFFF" />
+    <path android:pathData="M64,43 m-3.8,0 a3.8,3.8 0,1 0,7.6 0 a3.8,3.8 0,1 0,-7.6 0" android:fillColor="#FFFFFF" />
+    <path android:pathData="M50,54 m-3.4,0 a3.4,3.4 0,1 0,6.8 0 a3.4,3.4 0,1 0,-6.8 0" android:fillColor="#BAFFED" />
+    <!-- Growth accent -->
+    <path
+        android:pathData="M50,81 C45,74 40,72 37,72 C38,80 43,84 50,85 C57,84 62,80 63,72 C60,72 55,74 50,81 Z"
+        android:fillColor="#32C6B5" />
+</vector>
