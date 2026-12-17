@@ -1,0 +1,113 @@
+package com.prhealth.psychology
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private val PrivacyInk = Color(0xFF17243B)
+private val PrivacyPurple = Color(0xFF7052A3)
+private val PrivacyLavender = Color(0xFFEDE7F6)
+
+@Composable
+fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: () -> Unit, onImportBackup: () -> Unit, backupStatus: String) {
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    var showRestoreDialog by remember { mutableStateOf(false) }
+    var confirmation by remember { mutableStateOf("") }
+
+    Column(
+        Modifier.fillMaxSize().background(Color(0xFFFAF9FC)).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("Privacy & settings", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = PrivacyInk)
+        Text("Understand how your information is handled on this device.", color = Color.Gray, fontSize = 13.sp)
+        Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text("Designed for offline use", color = PrivacyPurple, fontWeight = FontWeight.Bold)
+                Text("MANOVIRA's current features save mood entries, journal notes, reflections, sleep logs, stress check-ins and growth goals in the app's local Room database. The app does not require an account or cloud sync.", color = PrivacyInk, fontSize = 13.sp, lineHeight = 19.sp)
+                HorizontalDivider()
+                Text("Your device matters", color = PrivacyPurple, fontWeight = FontWeight.Bold)
+                Text("Anyone who can unlock your device or access an unprotected backup may be able to view your information. Use a secure screen lock and do not share your device or backup files with people you do not trust.", color = PrivacyInk, fontSize = 13.sp, lineHeight = 19.sp)
+                HorizontalDivider()
+                Text("Backups", color = PrivacyPurple, fontWeight = FontWeight.Bold)
+                Text("Create a portable JSON copy of your mood entries, journal, reflections, sleep logs, stress check-ins and growth goals. Backups are saved only where you choose through the Android file picker.", color = PrivacyInk, fontSize = 13.sp, lineHeight = 19.sp)
+                HorizontalDivider()
+                Text("Wellbeing limits", color = PrivacyPurple, fontWeight = FontWeight.Bold)
+                Text("MANOVIRA is an educational self-reflection tool. It does not diagnose, treat, monitor emergencies or replace a qualified professional.", color = PrivacyInk, fontSize = 13.sp, lineHeight = 19.sp)
+            }
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Local backup & restore", color = PrivacyInk, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text("Export creates a readable, unencrypted JSON file containing sensitive personal entries. Keep it in a secure location and do not share it casually. Restore validates the file before changing anything. Restoring replaces all current saved records in MANOVIRA with the records in that backup; it cannot be merged or undone.", color = PrivacyInk, fontSize = 13.sp, lineHeight = 19.sp)
+                Button(onClick = onExportBackup, modifier = Modifier.fillMaxWidth()) { Text("Create backup") }
+                OutlinedButton(onClick = { showRestoreDialog = true }, modifier = Modifier.fillMaxWidth()) { Text("Restore from backup") }
+                if (backupStatus.isNotBlank()) {
+                    Text(backupStatus, color = if (backupStatus.contains("failed", true)) Color(0xFFB3261E) else PrivacyPurple, fontSize = 12.sp, lineHeight = 17.sp)
+                }
+            }
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = PrivacyLavender), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Delete all app data", color = PrivacyInk, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text("Permanently removes all locally saved mood entries, journal notes, reflections, sleep logs, stress check-ins, growth goals and your setup preferences from this app. This cannot be undone.", color = PrivacyInk, fontSize = 13.sp, lineHeight = 19.sp)
+                Button(
+                    onClick = { confirmation = ""; showDeleteDialog = true },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB3261E)),
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Delete all data") }
+            }
+        }
+        Text("MANOVIRA does not send your journal or reflection content to a MANOVIRA server. This statement describes the current app build and should be reviewed again before any future online feature is added.", color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
+    }
+
+    if (showRestoreDialog) {
+        AlertDialog(
+            onDismissRequest = { showRestoreDialog = false },
+            title = { Text("Replace current MANOVIRA records?") },
+            text = { Text("Restoring a backup permanently replaces all currently saved mood, journal, reflection, sleep, stress and growth-goal records. This cannot be undone. Continue only if you are sure.") },
+            confirmButton = {
+                TextButton(onClick = { showRestoreDialog = false; onImportBackup() }) {
+                    Text("Choose backup file")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRestoreDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
+
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text("Permanently delete all data?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("This removes every locally saved MANOVIRA record and resets onboarding. There is no undo. Create a backup first if you may need these records later.")
+                    OutlinedTextField(
+                        value = confirmation,
+                        onValueChange = { confirmation = it.take(10) },
+                        label = { Text("Type DELETE to confirm") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { showDeleteDialog = false; onDeleteAll() },
+                    enabled = confirmation.trim() == "DELETE"
+                ) { Text("Delete permanently", color = Color(0xFFB3261E)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
+}
