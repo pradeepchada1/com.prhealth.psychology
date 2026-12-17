@@ -219,8 +219,8 @@ private fun OnboardingScreen(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Image(
-                painter = painterResource(id = R.drawable.ic_aneuro_foreground),
-                contentDescription = "Neural Bloom logo",
+                painter = painterResource(id = R.drawable.aneuro_logo),
+                contentDescription = "A-Neuro neural bulb logo",
                 modifier = Modifier.size(48.dp)
             )
             Column(Modifier.padding(start = 12.dp)) {
@@ -362,11 +362,11 @@ private fun HomeScreen(
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(shape = CircleShape, color = Lavender, modifier = Modifier.size(48.dp)) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text("A", color = BrandPurple, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
+                Image(
+                    painter = painterResource(id = R.drawable.aneuro_logo),
+                    contentDescription = "A-Neuro neural bulb logo",
+                    modifier = Modifier.size(48.dp)
+                )
                 Column(Modifier.padding(start = 12.dp)) {
                     Text("A-Neuro", color = BrandPurple, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                     Text("Psychology, Self-Discovery & Wellness", color = Color.Gray, fontSize = 11.sp)
