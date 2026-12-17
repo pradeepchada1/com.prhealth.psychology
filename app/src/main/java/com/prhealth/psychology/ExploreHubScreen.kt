@@ -57,7 +57,7 @@ private val ThinkingPrompts = listOf(
 )
 
 @Composable
-fun ExploreHubScreen(dao: ReflectionSessionDao, journalDao: JournalEntryDao, ageGroup: String, growthGoalDao: com.prhealth.psychology.data.local.GrowthGoalDao, stressCheckInDao: com.prhealth.psychology.data.local.StressCheckInDao, moodDao: com.prhealth.psychology.data.local.MoodEntryDao, sleepDao: SleepLogDao, onDeleteAll: () -> Unit, onExportBackup: () -> Unit, onImportBackup: () -> Unit, onValidateBackup: () -> Unit, backupStatus: String, backupHistoryJson: String, initialSection: String = "Self-discovery") {
+fun ExploreHubScreen(dao: ReflectionSessionDao, journalDao: JournalEntryDao, ageGroup: String, growthGoalDao: com.prhealth.psychology.data.local.GrowthGoalDao, stressCheckInDao: com.prhealth.psychology.data.local.StressCheckInDao, moodDao: com.prhealth.psychology.data.local.MoodEntryDao, sleepDao: SleepLogDao, onDeleteAll: () -> Unit, onExportBackup: (String) -> Unit, onImportBackup: (String) -> Unit, onValidateBackup: (String) -> Unit, backupStatus: String, backupHistoryJson: String, initialSection: String = "Self-discovery") {
     var section by remember(initialSection) { mutableStateOf(initialSection) }
     Column(Modifier.fillMaxSize().background(Color(0xFFFAF9FC))) {
         Row(
