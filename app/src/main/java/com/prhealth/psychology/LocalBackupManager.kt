@@ -89,33 +89,17 @@ object LocalBackupManager {
         output.bufferedWriter(Charsets.UTF_8).use { it.write(encrypted.toString(2)) }
     }
 
-    private fun deriveKey(password: String, salt: ByteArray, iterations: Int): ByteArray {
-        val spec = PBEKeySpec(password.toCharArray(), salt, iterations, 256)
-        return try {
-            SecretKeyFactory.getInstance(KDF_NAME).generateSecret(spec).encoded
-        } finally {
-            spec.clearPassword()
-        }
-    }
-
     private fun encryptBackup(root: JSONObject, password: String): JSONObject {
-        val random = SecureRandom()
-        val salt = ByteArray(16).also(random::nextBytes)
-        val iv = ByteArray(12).also(random::nextBytes)
-        val aad = "$ENCRYPTED_FORMAT|$ENCRYPTION_VERSION|$KDF_NAME|$KDF_ITERATIONS".toByteArray(Charsets.UTF_8)
-        val cipher = Cipher.getInstance(CIPHER_NAME)
-        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(deriveKey(password, salt, KDF_ITERATIONS), "AES"), GCMParameterSpec(128, iv))
-        cipher.updateAAD(aad)
-        val ciphertext = cipher.doFinal(root.toString().toByteArray(Charsets.UTF_8))
+        val encrypted = BackupCrypto.encrypt(root.toString().toByteArray(Charsets.UTF_8), password)
         return JSONObject().apply {
             put("format", ENCRYPTED_FORMAT)
             put("encryptionVersion", ENCRYPTION_VERSION)
-            put("kdf", KDF_NAME)
-            put("iterations", KDF_ITERATIONS)
-            put("salt", Base64.encodeToString(salt, Base64.NO_WRAP))
-            put("cipher", CIPHER_NAME)
-            put("iv", Base64.encodeToString(iv, Base64.NO_WRAP))
-            put("ciphertext", Base64.encodeToString(ciphertext, Base64.NO_WRAP))
+            put("kdf", BackupCrypto.KDF_NAME)
+            put("iterations", encrypted.iterations)
+            put("salt", Base64.encodeToString(encrypted.salt, Base64.NO_WRAP))
+            put("cipher", BackupCrypto.CIPHER_NAME)
+            put("iv", Base64.encodeToString(encrypted.iv, Base64.NO_WRAP))
+            put("ciphertext", Base64.encodeToString(encrypted.ciphertext, Base64.NO_WRAP))
         }
     }
 
@@ -136,12 +120,8 @@ object LocalBackupManager {
         val iv = runCatching { Base64.decode(wrapper.getString("iv"), Base64.DEFAULT) }.getOrElse { error("Encrypted backup nonce is invalid.") }
         val ciphertext = runCatching { Base64.decode(wrapper.getString("ciphertext"), Base64.DEFAULT) }.getOrElse { error("Encrypted backup data is invalid.") }
         require(salt.size == 16 && iv.size == 12 && ciphertext.size >= 16) { "Encrypted backup data is incomplete." }
-        val aad = "$ENCRYPTED_FORMAT|$ENCRYPTION_VERSION|$KDF_NAME|$iterations".toByteArray(Charsets.UTF_8)
         val plain = try {
-            val cipher = Cipher.getInstance(CIPHER_NAME)
-            cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(deriveKey(password, salt, iterations), "AES"), GCMParameterSpec(128, iv))
-            cipher.updateAAD(aad)
-            cipher.doFinal(ciphertext)
+            BackupCrypto.decrypt(password, salt, iv, ciphertext, iterations)
         } catch (_: Exception) {
             error("Incorrect password or the encrypted backup has been damaged.")
         }
@@ -228,7 +208,7 @@ object LocalBackupManager {
     suspend fun validateBackup(context: Context, uri: Uri, password: String? = null): BackupSummary {
         val root = readBackupRoot(context, uri, password)
         require(root.optString("format") == FORMAT) { "This is not a compatible A-Neuro backup file." }
-        require(root.optInt("schemaVersion", -1) in 1..VERSION) { "This backup version is not supported by this app version." }
+        require(BackupCrypto.supportsLegacySchema(root.optInt("schemaVersion", -1))) { "This backup version is not supported by this app version." }
         validateLocalPreferences(root)
         val names = listOf("moodEntries", "journalEntries", "reflectionSessions", "sleepLogs", "growthGoals", "stressCheckIns")
         val counts = names.associateWith { name ->
