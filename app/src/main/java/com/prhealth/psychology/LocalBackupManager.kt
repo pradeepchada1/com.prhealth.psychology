@@ -141,9 +141,13 @@ object LocalBackupManager {
 
     data class BackupSummary(
         val exportedAtEpochMillis: Long,
-        val recordCounts: Map<String, Int>
+        val schemaVersion: Int,
+        val recordCounts: Map<String, Int>,
+        val localPreferenceCounts: Map<String, Int>,
+        val includesLocalPreferences: Boolean
     ) {
         val totalRecords: Int get() = recordCounts.values.sum()
+        val totalLocalSettings: Int get() = localPreferenceCounts.values.sum()
     }
 
     suspend fun validateBackup(context: Context, uri: Uri): BackupSummary {
@@ -164,9 +168,20 @@ object LocalBackupManager {
             }
             array.length()
         }
+        val preferenceNames = listOf("aneuro_habit_checkins", "aneuro_daily_practice", "aneuro_learning_progress")
+        val localPreferences = root.optJSONObject("localPreferences")
+        val preferenceCounts = preferenceNames.associateWith { name ->
+            localPreferences?.optJSONObject(name)?.length() ?: 0
+        }
         val exportedAt = root.optLong("exportedAtEpochMillis", -1L)
         require(exportedAt > 0L) { "Backup timestamp is missing or invalid." }
-        return BackupSummary(exportedAt, counts)
+        return BackupSummary(
+            exportedAt,
+            root.optInt("schemaVersion"),
+            counts,
+            preferenceCounts,
+            localPreferences != null
+        )
     }
 
     suspend fun restoreFrom(context: Context, database: ManoviraDatabase, uri: Uri): Int {
