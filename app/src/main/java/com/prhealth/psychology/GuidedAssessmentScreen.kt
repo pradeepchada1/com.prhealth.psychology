@@ -245,7 +245,7 @@ fun GuidedAssessmentScreen(dao: ReflectionSessionDao, ageGroup: String) {
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Before you begin", color = AssessmentInk, fontWeight = FontWeight.Bold)
                     Text(
-                        "These MANOVIRA-created activities are educational reflections, not standardised or clinically validated psychological instruments. They do not diagnose, measure a mental health condition or replace a qualified professional. Participation is optional; you may stop at any time.",
+                        "These A-Neuro-created activities are educational reflections, not standardised or clinically validated psychological instruments. They do not diagnose, measure a mental health condition or replace a qualified professional. Participation is optional; you may stop at any time.",
                         color = AssessmentInk, fontSize = 12.sp, lineHeight = 18.sp
                     )
                 }
