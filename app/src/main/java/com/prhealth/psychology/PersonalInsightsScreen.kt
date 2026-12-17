@@ -293,7 +293,7 @@ private data class DailyInsight(
     val stressCount: Int,
     val sleepQualityAverage: Double?,
     val sleepCount: Int
-
+)
 
 @Composable
 private fun InsightMetric(label: String, value: String, modifier: Modifier = Modifier) {
