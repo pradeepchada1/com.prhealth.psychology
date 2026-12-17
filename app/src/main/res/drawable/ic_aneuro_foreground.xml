@@ -6,20 +6,20 @@
     android:viewportHeight="100">
     <!-- Exact uploaded neural-bulb mark: white bulb outline and mint three-node circuit. -->
     <path
-        android:pathData="M50,20 C31,20 17,35 17,54 C17,68 25,78 36,86 C43,91 45,94 45,98 L55,98 C55,94 57,91 64,86 C75,78 83,68 83,54 C83,35 69,20 50,20 Z"
+        android:pathData="M50,20 C31,20 17,35 17,54 C17,66 25,75 36,81 C43,86 45,90 45,94 L55,94 C55,90 57,86 64,81 C75,75 83,66 83,54 C83,35 69,20 50,20 Z"
         android:fillColor="#00000000"
         android:strokeColor="#FFFFFF"
         android:strokeWidth="3.8"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"/>
     <path
-        android:pathData="M50,38 L50,55 M50,76 L50,65 L39,58 M50,65 L61,58"
+        android:pathData="M50,31 L50,47 M50,68 L50,56 L39,49 M50,56 L61,49"
         android:fillColor="#00000000"
         android:strokeColor="#A9FFE8"
         android:strokeWidth="3.5"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"/>
-    <path android:pathData="M50,34 m-3.2,0 a3.2,3.2 0,1 0,6.4 0 a3.2,3.2 0,1 0,-6.4 0" android:fillColor="#FFFFFF"/>
-    <path android:pathData="M36,56 m-3.2,0 a3.2,3.2 0,1 0,6.4 0 a3.2,3.2 0,1 0,-6.4 0" android:fillColor="#FFFFFF"/>
-    <path android:pathData="M64,56 m-3.2,0 a3.2,3.2 0,1 0,6.4 0 a3.2,3.2 0,1 0,-6.4 0" android:fillColor="#FFFFFF"/>
+    <path android:pathData="M50,29 m-3.2,0 a3.2,3.2 0,1 0,6.4 0 a3.2,3.2 0,1 0,-6.4 0" android:fillColor="#FFFFFF"/>
+    <path android:pathData="M36,49 m-3.2,0 a3.2,3.2 0,1 0,6.4 0 a3.2,3.2 0,1 0,-6.4 0" android:fillColor="#FFFFFF"/>
+    <path android:pathData="M64,49 m-3.2,0 a3.2,3.2 0,1 0,6.4 0 a3.2,3.2 0,1 0,-6.4 0" android:fillColor="#FFFFFF"/>
 </vector>
