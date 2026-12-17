@@ -52,7 +52,7 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, journalDao: JournalEntryDao, age
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            listOf("Guided assessments", "Reflection history", "Self-discovery", "Emotional intelligence", "Thinking patterns", "Stress & mindfulness", "Personal growth", "Weekly report", "My insights", "Support & safety", "MANOVIRA Companion", "Privacy & settings").forEach { item ->
+            listOf("Guided assessments", "Reflection history", "Self-discovery", "Emotional intelligence", "Thinking patterns", "Stress & mindfulness", "Personal growth", "Weekly report", "My insights", "Support & safety", "A-Neuro Companion", "Privacy & settings").forEach { item ->
                 FilterChip(
                     selected = section == item,
                     onClick = { section = item },
@@ -67,7 +67,7 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, journalDao: JournalEntryDao, age
             "Weekly report" -> WeeklyGrowthReportScreen(ageGroup, moodDao, stressCheckInDao, sleepDao, dao, growthGoalDao)
             "My insights" -> PersonalInsightsScreen(ageGroup, moodDao, stressCheckInDao)
             "Support & safety" -> SafetySupportScreen()
-            "MANOVIRA Companion" -> ManoviraCompanionScreen(journalDao, ageGroup)
+            "A-Neuro Companion" -> ManoviraCompanionScreen(journalDao, ageGroup)
             "Privacy & settings" -> PrivacySettingsScreen(onDeleteAll, onExportBackup, onImportBackup, backupStatus)
             "Self-discovery" -> PersonalityExploreScreen(dao, ageGroup)
             "Stress & mindfulness" -> StressMindfulnessScreen(ageGroup, stressCheckInDao)
