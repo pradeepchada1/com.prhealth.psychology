@@ -37,6 +37,7 @@ fun ReflectionHistoryScreen(dao: ReflectionSessionDao) {
     val sessions by dao.observeAll().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var selected by remember { mutableStateOf<ReflectionSessionEntity?>(null) }
+    var comparison by remember { mutableStateOf<Pair<ReflectionSessionEntity, ReflectionSessionEntity>?>(null) }
     var pendingDelete by remember { mutableStateOf<ReflectionSessionEntity?>(null) }
     var searchQuery by remember { mutableStateOf("") }
     val filteredSessions = remember(sessions, searchQuery) {
@@ -114,14 +115,38 @@ fun ReflectionHistoryScreen(dao: ReflectionSessionDao) {
                             )
                         }
                         Text(session.reflectionSummary, color = Color(0xFF505867), fontSize = 12.sp, lineHeight = 18.sp, maxLines = 3)
+                        val previousEntry = sessions
+                            .filter { it.activityId == session.activityId && it.completedAtEpochMillis < session.completedAtEpochMillis }
+                            .maxByOrNull { it.completedAtEpochMillis }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = { selected = session }) { Text("View details") }
+                            if (previousEntry != null) {
+                                TextButton(onClick = { comparison = previousEntry to session }) { Text("Compare") }
+                            }
                             TextButton(onClick = { pendingDelete = session }) { Text("Delete") }
                         }
                     }
                 }
             }
         }
+    }
+
+    comparison?.let { (earlier, later) ->
+        AlertDialog(
+            onDismissRequest = { comparison = null },
+            title = { Text("Your reflection comparison") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Earlier · ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(earlier.completedAtEpochMillis))}", color = HistoryPurple, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text(earlier.reflectionSummary, color = HistoryInk, fontSize = 12.sp, lineHeight = 18.sp)
+                    Divider()
+                    Text("Later · ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(later.completedAtEpochMillis))}", color = HistoryPurple, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text(later.reflectionSummary, color = HistoryInk, fontSize = 12.sp, lineHeight = 18.sp)
+                    Text("This is a side-by-side view of your saved responses only. It does not score, interpret or label changes as improvement or decline.", color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
+                }
+            },
+            confirmButton = { TextButton(onClick = { comparison = null }) { Text("Close") } }
+        )
     }
 
     selected?.let { entry ->
