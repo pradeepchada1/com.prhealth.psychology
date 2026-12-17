@@ -351,7 +351,7 @@ private fun HomeScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(shape = CircleShape, color = Lavender, modifier = Modifier.size(48.dp)) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text("M", color = BrandPurple, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                        Text("A", color = BrandPurple, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                     }
                 }
                 Column(Modifier.padding(start = 12.dp)) {
