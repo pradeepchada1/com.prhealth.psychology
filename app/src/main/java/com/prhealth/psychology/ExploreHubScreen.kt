@@ -65,7 +65,7 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, journalDao: JournalEntryDao, age
             "Reflection history" -> ReflectionHistoryScreen(dao)
             "Personal growth" -> PersonalGrowthScreen(growthGoalDao, dao)
             "Weekly report" -> WeeklyGrowthReportScreen(ageGroup, moodDao, stressCheckInDao, sleepDao, dao, growthGoalDao)
-            "My insights" -> PersonalInsightsScreen(ageGroup, moodDao, stressCheckInDao)
+            "My insights" -> PersonalInsightsScreen(ageGroup, moodDao, stressCheckInDao, dao)
             "Support & safety" -> SafetySupportScreen()
             "A-Neuro Companion" -> ManoviraCompanionScreen(journalDao, ageGroup)
             "Privacy & settings" -> PrivacySettingsScreen(onDeleteAll, onExportBackup, onImportBackup, backupStatus)

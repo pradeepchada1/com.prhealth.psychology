@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.prhealth.psychology.data.local.MoodEntryDao
 import com.prhealth.psychology.data.local.StressCheckInDao
+import com.prhealth.psychology.data.local.ReflectionSessionDao
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -27,10 +28,12 @@ private val InsightTeal = Color(0xFF16A6A0)
 fun PersonalInsightsScreen(
     ageGroup: String,
     moodDao: MoodEntryDao,
-    stressDao: StressCheckInDao
+    stressDao: StressCheckInDao,
+    reflectionDao: ReflectionSessionDao
 ) {
     val moods by moodDao.observeAll().collectAsState(initial = emptyList())
     val stresses by stressDao.observeAll().collectAsState(initial = emptyList())
+    val reflections by reflectionDao.observeAll().collectAsState(initial = emptyList())
     val adult = ageGroup == "18 years or older"
     var selectedRange by remember { mutableIntStateOf(30) }
     val now = System.currentTimeMillis()
@@ -39,6 +42,9 @@ fun PersonalInsightsScreen(
     val previousStart = cutoff - rangeMillis
     val recentMoods = moods.filter { it.createdAtEpochMillis in cutoff..now }
     val recentStress = stresses.filter { it.createdAtEpochMillis in cutoff..now }
+    val recentReflections = reflections.filter { it.completedAtEpochMillis in cutoff..now }
+    val reflectionActivityCounts = recentReflections.groupingBy { insightReflectionTitle(it.activityId) }.eachCount().entries.sortedByDescending { it.value }
+    val lastReflection = recentReflections.maxByOrNull { it.completedAtEpochMillis }
     val previousMoods = moods.filter { it.createdAtEpochMillis >= previousStart && it.createdAtEpochMillis < cutoff }
     val previousStress = stresses.filter { it.createdAtEpochMillis >= previousStart && it.createdAtEpochMillis < cutoff }
     val moodAverage = recentMoods.takeIf { it.isNotEmpty() }?.map { it.intensity }?.average()
@@ -85,6 +91,35 @@ fun PersonalInsightsScreen(
         item {
             Text("Your personal insights", color = InsightInk, fontSize = 25.sp, fontWeight = FontWeight.Bold)
             Text("Explore the check-ins you chose to save. Select a period to review your own records.", color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
+        }
+        item {
+            Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Your reflection journey", color = InsightInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text("A simple record of the self-reflection activities you completed during this period.", color = Color.Gray, fontSize = 11.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        InsightMetric("Saved reflections", recentReflections.size.toString(), Modifier.weight(1f))
+                        InsightMetric("Activities explored", reflectionActivityCounts.size.toString(), Modifier.weight(1f))
+                    }
+                    if (lastReflection != null) {
+                        Text("Most recent: ${insightReflectionTitle(lastReflection.activityId)}", color = InsightInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Saved ${DateTimeFormatter.ofPattern("d MMM yyyy").withZone(zone).format(Instant.ofEpochMilli(lastReflection.completedAtEpochMillis))}", color = Color.Gray, fontSize = 11.sp)
+                    } else {
+                        Text("Your completed reflections will appear here when you save an activity.", color = Color.Gray, fontSize = 12.sp)
+                    }
+                    if (reflectionActivityCounts.isNotEmpty()) {
+                        Divider(color = InsightMist)
+                        Text("Activities revisited", color = InsightInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        reflectionActivityCounts.forEach { entry ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(entry.key, color = InsightInk, fontSize = 12.sp)
+                                Text("${entry.value} saved", color = InsightPurple, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                    Text("This section counts saved activities only. It does not interpret your answers, assign personality types or generate psychological scores.", color = Color.Gray, fontSize = 10.sp, lineHeight = 15.sp)
+                }
+            }
         }
         item {
             Surface(color = InsightMist, shape = RoundedCornerShape(18.dp)) {
@@ -217,4 +252,14 @@ private fun InsightMetric(label: String, value: String, modifier: Modifier = Mod
             Text(label, color = InsightInk, fontSize = 11.sp)
         }
     }
+}
+
+private fun insightReflectionTitle(activityId: String): String = when {
+    activityId.startsWith("values-priorities") -> "Values & priorities"
+    activityId.startsWith("strengths-reflection") -> "Personal strengths"
+    activityId.startsWith("coping-preferences") -> "Coping preferences"
+    activityId.startsWith("emotional-awareness") -> "Emotional intelligence"
+    activityId.startsWith("thinking-patterns") -> "Thinking patterns"
+    activityId.startsWith("everyday-self-reflection") -> "Everyday self-reflection"
+    else -> "Personal reflection"
 }
