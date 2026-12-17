@@ -339,14 +339,14 @@ private fun OnboardingScreen(
             ) { Text("Continue") }
         } else {
             Text("Your privacy and wellbeing", fontSize = 27.sp, fontWeight = FontWeight.Bold, color = Ink)
-            Text("Please review these important points before entering MANOVIRA.", color = Color.Gray)
+            Text("Please review these important points before entering A-Neuro.", color = Color.Gray)
             Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Private by design", fontWeight = FontWeight.Bold, color = Ink)
                     Text("This app is designed for on-device use. Your journal and reflections are intended to stay on this device. Protect your phone and any backups you create.", color = Color.Gray, fontSize = 13.sp)
                     Divider()
                     Text("Not a diagnosis or treatment", fontWeight = FontWeight.Bold, color = Ink)
-                    Text("MANOVIRA provides educational information and self-reflection tools. It cannot diagnose, treat, monitor emergencies or replace a qualified mental health professional.", color = Color.Gray, fontSize = 13.sp)
+                    Text("A-Neuro provides educational information and self-reflection tools. It cannot diagnose, treat, monitor emergencies or replace a qualified mental health professional.", color = Color.Gray, fontSize = 13.sp)
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -355,7 +355,7 @@ private fun OnboardingScreen(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = limits, onCheckedChange = { limits = it })
-                Text("I understand MANOVIRA is for education and self-reflection, not diagnosis or emergency care.", color = Ink, fontSize = 13.sp)
+                Text("I understand A-Neuro is for education and self-reflection, not diagnosis or emergency care.", color = Ink, fontSize = 13.sp)
             }
             if (isMinor) {
                 Card(colors = CardDefaults.cardColors(containerColor = Lavender), shape = RoundedCornerShape(16.dp)) {
@@ -371,7 +371,7 @@ private fun OnboardingScreen(
                 enabled = privacy && limits && (!isMinor || guardian),
                 modifier = Modifier.fillMaxWidth().height(54.dp),
                 shape = RoundedCornerShape(16.dp)
-            ) { Text("Agree & enter MANOVIRA") }
+            ) { Text("Agree & enter A-Neuro") }
             TextButton(onClick = { step = 0 }, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Back") }
         }
     }
@@ -498,7 +498,7 @@ private fun HomeScreen(
         item { Text(uiText(language, "Language: $language", "భాష: $language", "भाषा: $language"), color = Color.Gray, fontSize = 12.sp) }
         item {
             Text(
-                "MANOVIRA supports education and self-reflection. It does not diagnose conditions or replace professional care.",
+                "A-Neuro supports education and self-reflection. It does not diagnose conditions or replace professional care.",
                 color = Color.Gray, fontSize = 12.sp, lineHeight = 18.sp,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
