@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.sp
 import com.prhealth.psychology.data.local.MoodEntryDao
 import com.prhealth.psychology.data.local.StressCheckInDao
 import com.prhealth.psychology.data.local.ReflectionSessionDao
+import com.prhealth.psychology.data.local.SleepLogDao
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -29,11 +30,13 @@ fun PersonalInsightsScreen(
     ageGroup: String,
     moodDao: MoodEntryDao,
     stressDao: StressCheckInDao,
-    reflectionDao: ReflectionSessionDao
+    reflectionDao: ReflectionSessionDao,
+    sleepDao: SleepLogDao
 ) {
     val moods by moodDao.observeAll().collectAsState(initial = emptyList())
     val stresses by stressDao.observeAll().collectAsState(initial = emptyList())
     val reflections by reflectionDao.observeAll().collectAsState(initial = emptyList())
+    val sleepLogs by sleepDao.observeAll().collectAsState(initial = emptyList())
     val adult = ageGroup == "18 years or older"
     var selectedRange by remember { mutableIntStateOf(30) }
     val now = System.currentTimeMillis()
@@ -42,17 +45,23 @@ fun PersonalInsightsScreen(
     val previousStart = cutoff - rangeMillis
     val recentMoods = moods.filter { it.createdAtEpochMillis in cutoff..now }
     val recentStress = stresses.filter { it.createdAtEpochMillis in cutoff..now }
+    val recentSleep = sleepLogs.filter { it.createdAtEpochMillis in cutoff..now }
     val recentReflections = reflections.filter { it.completedAtEpochMillis in cutoff..now }
     val reflectionActivityCounts = recentReflections.groupingBy { insightReflectionTitle(it.activityId) }.eachCount().entries.sortedByDescending { it.value }
     val lastReflection = recentReflections.maxByOrNull { it.completedAtEpochMillis }
     val previousMoods = moods.filter { it.createdAtEpochMillis >= previousStart && it.createdAtEpochMillis < cutoff }
     val previousStress = stresses.filter { it.createdAtEpochMillis >= previousStart && it.createdAtEpochMillis < cutoff }
+    val previousSleep = sleepLogs.filter { it.createdAtEpochMillis >= previousStart && it.createdAtEpochMillis < cutoff }
     val moodAverage = recentMoods.takeIf { it.isNotEmpty() }?.map { it.intensity }?.average()
     val stressAverage = recentStress.takeIf { it.isNotEmpty() }?.map { it.level }?.average()
     val previousMoodAverage = previousMoods.takeIf { it.isNotEmpty() }?.map { it.intensity }?.average()
     val previousStressAverage = previousStress.takeIf { it.isNotEmpty() }?.map { it.level }?.average()
+    val sleepQualityAverage = recentSleep.takeIf { it.isNotEmpty() }?.map { it.quality }?.average()
+    val sleepDurationAverage = recentSleep.takeIf { it.isNotEmpty() }?.map { it.durationMinutes }?.average()
+    val previousSleepQualityAverage = previousSleep.takeIf { it.isNotEmpty() }?.map { it.quality }?.average()
     val moodChange = comparisonText(moodAverage, previousMoodAverage)
     val stressChange = comparisonText(stressAverage, previousStressAverage)
+    val sleepQualityChange = comparisonText(sleepQualityAverage, previousSleepQualityAverage)
     val emotionCounts = recentMoods.flatMap { it.emotions.split("|").filter(String::isNotBlank) }
         .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(5)
     val today = LocalDate.now()
@@ -65,12 +74,17 @@ fun PersonalInsightsScreen(
         val dayStress = recentStress.filter {
             java.time.Instant.ofEpochMilli(it.createdAtEpochMillis).atZone(zone).toLocalDate() == date
         }
+        val daySleep = recentSleep.filter {
+            java.time.Instant.ofEpochMilli(it.createdAtEpochMillis).atZone(zone).toLocalDate() == date
+        }
         DailyInsight(
             label = date.format(DateTimeFormatter.ofPattern("EEE d")),
             moodAverage = dayMoods.takeIf { it.isNotEmpty() }?.map { it.intensity }?.average(),
             stressAverage = dayStress.takeIf { it.isNotEmpty() }?.map { it.level }?.average(),
             moodCount = dayMoods.size,
-            stressCount = dayStress.size
+            stressCount = dayStress.size,
+            sleepQualityAverage = daySleep.takeIf { it.isNotEmpty() }?.map { it.quality }?.average(),
+            sleepCount = daySleep.size
         )
     }
 
@@ -228,6 +242,13 @@ fun PersonalInsightsScreen(
     }
 }
 
+private fun formatSleepDuration(minutes: Double): String {
+    val totalMinutes = minutes.toInt().coerceAtLeast(0)
+    val hours = totalMinutes / 60
+    val remainingMinutes = totalMinutes % 60
+    return if (hours > 0) "${hours}h ${remainingMinutes}m" else "${remainingMinutes}m"
+}
+
 private fun comparisonText(current: Double?, previous: Double?): String {
     if (current == null) return "not enough current-period entries"
     if (previous == null) return "no previous-period data"
@@ -241,8 +262,10 @@ private data class DailyInsight(
     val moodAverage: Double?,
     val stressAverage: Double?,
     val moodCount: Int,
-    val stressCount: Int
-)
+    val stressCount: Int,
+    val sleepQualityAverage: Double?,
+    val sleepCount: Int
+
 
 @Composable
 private fun InsightMetric(label: String, value: String, modifier: Modifier = Modifier) {
