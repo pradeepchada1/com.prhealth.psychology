@@ -22,6 +22,12 @@ private val HistoryInk = Color(0xFF17243B)
 private val HistoryPurple = Color(0xFF7052A3)
 private val HistoryMist = Color(0xFFEDE7F6)
 
+private fun parseReflectionAnswers(raw: String): Map<String, String> =
+    raw.split(';').mapNotNull { item ->
+        val separator = item.indexOf('=').takeIf { it > 0 } ?: item.indexOf(':').takeIf { it > 0 }
+        if (separator == null) null else item.substring(0, separator).trim() to item.substring(separator + 1).trim()
+    }.toMap()
+
 private fun reflectionActivityTitle(activityId: String): String = when {
     activityId.startsWith("values-priorities") -> "Values & priorities"
     activityId.startsWith("strengths-reflection") -> "Personal strengths"
@@ -138,10 +144,26 @@ fun ReflectionHistoryScreen(dao: ReflectionSessionDao) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Earlier · ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(earlier.completedAtEpochMillis))}", color = HistoryPurple, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                    Text(earlier.reflectionSummary, color = HistoryInk, fontSize = 12.sp, lineHeight = 18.sp)
-                    Divider()
                     Text("Later · ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(later.completedAtEpochMillis))}", color = HistoryPurple, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                    Text(later.reflectionSummary, color = HistoryInk, fontSize = 12.sp, lineHeight = 18.sp)
+                    val earlierAnswers = parseReflectionAnswers(earlier.responses)
+                    val laterAnswers = parseReflectionAnswers(later.responses)
+                    val sharedKeys = earlierAnswers.keys.intersect(laterAnswers.keys)
+                    if (sharedKeys.isNotEmpty()) {
+                        sharedKeys.forEach { key ->
+                            Surface(color = HistoryMist, shape = RoundedCornerShape(10.dp)) {
+                                Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(key.replace('_', ' ').replaceFirstChar { it.uppercase() }, color = HistoryInk, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                                    Text("Earlier: ${earlierAnswers[key]}", color = Color.Gray, fontSize = 11.sp)
+                                    Text("Later: ${laterAnswers[key]}", color = HistoryInk, fontSize = 11.sp)
+                                }
+                            }
+                        }
+                    } else {
+                        Text("Earlier response", color = HistoryInk, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                        Text(earlier.reflectionSummary, color = HistoryInk, fontSize = 11.sp, lineHeight = 16.sp)
+                        Text("Later response", color = HistoryInk, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                        Text(later.reflectionSummary, color = HistoryInk, fontSize = 11.sp, lineHeight = 16.sp)
+                    }
                     Text("This is a side-by-side view of your saved responses only. It does not score, interpret or label changes as improvement or decline.", color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
                 }
             },
