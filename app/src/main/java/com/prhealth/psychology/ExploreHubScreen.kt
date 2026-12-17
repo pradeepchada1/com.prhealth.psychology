@@ -369,21 +369,21 @@ private fun DailyPsychologyPracticeScreen(ageGroup: String) {
   item {
    Surface(color = ExploreMist, shape = RoundedCornerShape(18.dp)) {
     Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-     Column { Text("CURRENT STREAK", color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold); Text("$streak \${if (streak == 1) "day" else "days"}", color = ExploreInk, fontSize = 23.sp, fontWeight = FontWeight.Bold) }
-     Column(horizontalAlignment = androidx.compose.ui.Alignment.End) { Text("TOTAL PRACTICES", color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold); Text("\${completedDates.size}", color = ExploreInk, fontSize = 23.sp, fontWeight = FontWeight.Bold) }
+     Column { Text("CURRENT STREAK", color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold); Text("$streak ${if (streak == 1) "day" else "days"}", color = ExploreInk, fontSize = 23.sp, fontWeight = FontWeight.Bold) }
+     Column(horizontalAlignment = androidx.compose.ui.Alignment.End) { Text("TOTAL PRACTICES", color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold); Text("${completedDates.size}", color = ExploreInk, fontSize = 23.sp, fontWeight = FontWeight.Bold) }
     }
    }
   }
   item {
    Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(20.dp)) {
     Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-     Text("TODAY · \${practice.duration.uppercase()}", color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+     Text("TODAY · ${practice.duration.uppercase()}", color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
      Text(practice.title, color = ExploreInk, fontSize = 21.sp, fontWeight = FontWeight.Bold)
      Text(practice.description, color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
      HorizontalDivider(color = ExploreMist)
      practice.steps.forEachIndexed { index, step ->
       Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-       Surface(color = ExploreMist, shape = RoundedCornerShape(10.dp)) { Text("\${index + 1}", color = ExplorePurple, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) }
+       Surface(color = ExploreMist, shape = RoundedCornerShape(10.dp)) { Text("${index + 1}", color = ExplorePurple, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) }
        Text(step, modifier = Modifier.weight(1f), color = ExploreInk, fontSize = 13.sp, lineHeight = 19.sp)
       }
      }
