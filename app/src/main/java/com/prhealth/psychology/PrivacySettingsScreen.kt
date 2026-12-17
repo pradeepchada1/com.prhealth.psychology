@@ -16,11 +16,21 @@ private val PrivacyPurple = Color(0xFF7052A3)
 private val PrivacyLavender = Color(0xFFEDE7F6)
 
 @Composable
-fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: () -> Unit, onImportBackup: () -> Unit, onValidateBackup: () -> Unit, backupStatus: String) {
+fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: () -> Unit, onImportBackup: () -> Unit, onValidateBackup: () -> Unit, backupStatus: String, backupHistoryJson: String) {
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showRestoreDialog by remember { mutableStateOf(false) }
     var restoreSafetyAcknowledged by remember { mutableStateOf(false) }
     var confirmation by remember { mutableStateOf("") }
+    val backupEvents = remember(backupHistoryJson) {
+        runCatching {
+            val array = org.json.JSONArray(backupHistoryJson)
+            (0 until array.length()).mapNotNull { index ->
+                array.optJSONObject(index)?.let { event ->
+                    Triple(event.optString("action"), event.optString("detail"), event.optLong("at"))
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
 
     Column(
         Modifier.fillMaxSize().background(Color(0xFFFAF9FC)).padding(20.dp),
@@ -53,6 +63,24 @@ fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: () -> Unit, o
                 Text("Validation checks the backup format, version, required data groups and record structure. It does not restore or modify your data. It is a structural check, not a guarantee that every record will work in every future app version.", color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
                 if (backupStatus.isNotBlank()) {
                     Text(backupStatus, color = if (backupStatus.contains("failed", true)) Color(0xFFB3261E) else PrivacyPurple, fontSize = 12.sp, lineHeight = 17.sp)
+                }
+            }
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text("Backup activity history", color = PrivacyInk, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text("Recent backup, validation and restore actions are recorded on this device. No backup file paths or personal entry contents are stored here.", color = Color.Gray, fontSize = 12.sp, lineHeight = 17.sp)
+                if (backupEvents.isEmpty()) {
+                    Text("No backup activity recorded yet.", color = Color.Gray, fontSize = 13.sp)
+                } else {
+                    backupEvents.take(10).forEachIndexed { index, event ->
+                        if (index > 0) HorizontalDivider(color = PrivacyLavender)
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(event.first, color = PrivacyPurple, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            Text(event.second, color = PrivacyInk, fontSize = 12.sp)
+                            Text(java.text.DateFormat.getDateTimeInstance().format(java.util.Date(event.third)), color = Color.Gray, fontSize = 10.sp)
+                        }
+                    }
                 }
             }
         }
