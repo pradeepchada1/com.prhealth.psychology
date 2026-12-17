@@ -1,9 +1,9 @@
-# MANOVIRA Product Requirements
+# A-Neuro Product Requirements
 
 ## Product identity
-- Name: MANOVIRA
-- Descriptor: Psychology, Self-Discovery & Wellness
-- Tagline: Understand Yourself. Grow Within.
+- Name: A-Neuro
+- Descriptor: Psychological Wellness Tracker
+- Tagline: 
 - Application ID: com.prhealth.psychology
 - Visual direction: modern lavender, white, purple and teal.
 
