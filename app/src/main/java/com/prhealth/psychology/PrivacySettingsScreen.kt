@@ -19,6 +19,7 @@ private val PrivacyLavender = Color(0xFFEDE7F6)
 fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: () -> Unit, onImportBackup: () -> Unit, onValidateBackup: () -> Unit, backupStatus: String) {
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showRestoreDialog by remember { mutableStateOf(false) }
+    var restoreSafetyAcknowledged by remember { mutableStateOf(false) }
     var confirmation by remember { mutableStateOf("") }
 
     Column(
@@ -48,7 +49,7 @@ fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: () -> Unit, o
                 Text("Export creates a readable, unencrypted JSON file containing sensitive personal entries. Keep it in a secure location and do not share it casually. Restore validates the file before changing anything. Restoring replaces all current saved records in A-Neuro with the records in that backup; it cannot be merged or undone.", color = PrivacyInk, fontSize = 13.sp, lineHeight = 19.sp)
                 Button(onClick = onExportBackup, modifier = Modifier.fillMaxWidth()) { Text("Create backup") }
                 OutlinedButton(onClick = onValidateBackup, modifier = Modifier.fillMaxWidth()) { Text("Validate existing backup") }
-                OutlinedButton(onClick = { showRestoreDialog = true }, modifier = Modifier.fillMaxWidth()) { Text("Restore from backup") }
+                OutlinedButton(onClick = { restoreSafetyAcknowledged = false; showRestoreDialog = true }, modifier = Modifier.fillMaxWidth()) { Text("Restore from backup") }
                 Text("Validation checks the backup format, version, required data groups and record structure. It does not restore or modify your data. It is a structural check, not a guarantee that every record will work in every future app version.", color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
                 if (backupStatus.isNotBlank()) {
                     Text(backupStatus, color = if (backupStatus.contains("failed", true)) Color(0xFFB3261E) else PrivacyPurple, fontSize = 12.sp, lineHeight = 17.sp)
@@ -73,10 +74,19 @@ fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: () -> Unit, o
         AlertDialog(
             onDismissRequest = { showRestoreDialog = false },
             title = { Text("Replace current A-Neuro records?") },
-            text = { Text("Restoring a backup permanently replaces all currently saved mood, journal, reflection, sleep, stress and growth-goal records. This cannot be undone. Continue only if you are sure.") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Restoring replaces your current saved records with the selected backup. This cannot be undone. Create a fresh backup first if you may want to recover the records currently on this device.")
+                    Text("After you select a file, A-Neuro checks its format and record structure again immediately before making changes. If validation fails, your current records are kept.")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Checkbox(checked = restoreSafetyAcknowledged, onCheckedChange = { restoreSafetyAcknowledged = it })
+                        Text("I have made a separate backup, or I understand that my current records may be replaced without a recovery copy.", modifier = Modifier.weight(1f), color = PrivacyInk, fontSize = 12.sp, lineHeight = 17.sp)
+                    }
+                }
+            },
             confirmButton = {
-                TextButton(onClick = { showRestoreDialog = false; onImportBackup() }) {
-                    Text("Choose backup file")
+                TextButton(onClick = { showRestoreDialog = false; onImportBackup() }, enabled = restoreSafetyAcknowledged) {
+                    Text("Continue to choose file")
                 }
             },
             dismissButton = {
