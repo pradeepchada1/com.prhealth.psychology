@@ -112,7 +112,7 @@ object LocalBackupManager {
                 }
             }
         }
-        check(editor.commit()) { "Could not restore local $name settings." }
+        editor.apply()
     }
 
     data class BackupSummary(
