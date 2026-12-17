@@ -17,7 +17,7 @@ object LocalBackupManager {
         val root = JSONObject().apply {
             put("format", FORMAT)
             put("schemaVersion", VERSION)
-            put("app", "MANOVIRA")
+            put("app", "A-Neuro")
             put("exportedAtEpochMillis", System.currentTimeMillis())
             put("moodEntries", JSONArray().apply {
                 database.moodEntryDao().getAll().forEach { e -> put(JSONObject().apply {
@@ -75,7 +75,7 @@ object LocalBackupManager {
         val raw = input.bufferedReader(Charsets.UTF_8).use { it.readText() }
         require(raw.length <= MAX_FILE_CHARS) { "This backup is too large to import safely." }
         val root = JSONObject(raw)
-        require(root.optString("format") == FORMAT) { "This is not a MANOVIRA backup file." }
+        require(root.optString("format") == FORMAT) { "This is not a compatible A-Neuro backup file." }
         require(root.optInt("schemaVersion", -1) == VERSION) { "This backup version is not supported by this app version." }
 
         fun array(name: String): JSONArray {
