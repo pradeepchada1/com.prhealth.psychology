@@ -35,11 +35,12 @@ class BackupCryptoTest {
         assertFalse(first.iv.contentEquals(second.iv))
     }
 
-    @Test fun legacyVersionOneAndTwoRemainSupported() {
+    @Test fun legacyAndCurrentBackupSchemasRemainSupported() {
         assertTrue(BackupCrypto.supportsLegacySchema(1))
         assertTrue(BackupCrypto.supportsLegacySchema(2))
+        assertTrue(BackupCrypto.supportsLegacySchema(3))
         assertFalse(BackupCrypto.supportsLegacySchema(0))
-        assertFalse(BackupCrypto.supportsLegacySchema(3))
+        assertFalse(BackupCrypto.supportsLegacySchema(4))
         assertFalse(BackupCrypto.isEncryptedFormat(BackupCrypto.LEGACY_FORMAT))
         assertTrue(BackupCrypto.isEncryptedFormat(BackupCrypto.ENCRYPTED_FORMAT))
     }
