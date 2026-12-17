@@ -1,12 +1,12 @@
-# MANOVIRA
-**Psychology, Self-Discovery & Wellness**
+# A-Neuro
+**Psychological Wellness Tracker**
 
 *Understand Yourself. Grow Within.*
 
-MANOVIRA is an offline-first Android application for psychological self-reflection, self-discovery, emotional awareness, learning and personal growth.
+A-Neuro is an offline-first Android application for psychological self-reflection, self-discovery, emotional awareness, learning and personal growth.
 
 ## Android identity
-- Display name: MANOVIRA
+- Display name: A-Neuro
 - Application ID / namespace: `com.prhealth.psychology`
 - Initial version: 1.0 (versionCode 1)
 - Minimum Android SDK: 26
@@ -43,4 +43,4 @@ The codebase will grow feature-by-feature. Assessment instruments must not be ac
 Open this repository in a recent Android Studio version with Android SDK 36 and JDK 17. Gradle wrapper files will be added with the reproducible build setup.
 
 ## Safety
-MANOVIRA is an educational and self-reflection tool, not a medical device, diagnostic system, crisis-monitoring service or substitute for professional assessment or treatment. Crisis support information may require an internet or telephone connection.
+A-Neuro is an educational and self-reflection tool, not a medical device, diagnostic system, crisis-monitoring service or substitute for professional assessment or treatment. Crisis support information may require an internet or telephone connection.
