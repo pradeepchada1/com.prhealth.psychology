@@ -215,9 +215,11 @@ private fun ManoviraApp(
     BackHandler(enabled = true) {
         when {
             tab == 2 && exploreSection != "Self-discovery" -> {
+                lastHomeBackPress = 0L
                 exploreSection = "Self-discovery"
             }
             tab != 0 -> {
+                lastHomeBackPress = 0L
                 tab = 0
                 exploreSection = "Self-discovery"
             }
