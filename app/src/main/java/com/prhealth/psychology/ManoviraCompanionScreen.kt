@@ -58,6 +58,7 @@ fun ManoviraCompanionScreen(journalDao: JournalEntryDao, ageGroup: String) {
     var promptIndex by remember { mutableIntStateOf(0) }
     var response by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
+    var isSaving by remember { mutableStateOf(false) }
     var editingEntry by remember { mutableStateOf<JournalEntryEntity?>(null) }
     var editBody by remember { mutableStateOf("") }
     var historyQuery by remember { mutableStateOf("") }
@@ -127,23 +128,30 @@ fun ManoviraCompanionScreen(journalDao: JournalEntryDao, ageGroup: String) {
                         Button(
                             onClick = {
                                 val now = System.currentTimeMillis()
+                                isSaving = true
                                 scope.launch {
-                                    journalDao.insert(
-                                        JournalEntryEntity(
-                                            title = "Companion · ${theme.name}",
-                                            body = "${prompt}\n\n${response.trim()}",
-                                            entryType = "COMPANION",
-                                            createdAtEpochMillis = now,
-                                            updatedAtEpochMillis = now
+                                    try {
+                                        journalDao.insert(
+                                            JournalEntryEntity(
+                                                title = "Companion · ${theme.name}",
+                                                body = "${prompt}\n\n${response.trim()}",
+                                                entryType = "COMPANION",
+                                                createdAtEpochMillis = now,
+                                                updatedAtEpochMillis = now
+                                            )
                                         )
-                                    )
-                                    response = ""
-                                    status = "Reflection saved on this device."
+                                        response = ""
+                                        status = "Reflection saved on this device."
+                                    } catch (_: Exception) {
+                                        status = "Could not save this reflection. Please try again."
+                                    } finally {
+                                        isSaving = false
+                                    }
                                 }
                             },
-                            enabled = response.isNotBlank(),
+                            enabled = response.isNotBlank() && !isSaving,
                             modifier = Modifier.weight(1f)
-                        ) { Text("Save reflection") }
+                        ) { Text(if (isSaving) "Saving…" else "Save reflection") }
                     }
                     if (status.isNotBlank()) Text(status, color = CompanionPurple, fontSize = 12.sp)
                 }
