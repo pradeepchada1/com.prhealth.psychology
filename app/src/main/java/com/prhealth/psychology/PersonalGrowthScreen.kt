@@ -16,6 +16,9 @@ import com.prhealth.psychology.data.local.GrowthGoalDao
 import com.prhealth.psychology.data.local.GrowthGoalEntity
 import com.prhealth.psychology.data.local.ReflectionSessionDao
 import kotlinx.coroutines.launch
+import android.content.Context
+import androidx.compose.ui.platform.LocalContext
+import java.time.LocalDate
 
 private val GrowthInk = Color(0xFF17243B)
 private val GrowthPurple = Color(0xFF7052A3)
@@ -27,6 +30,14 @@ fun PersonalGrowthScreen(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao
     val reflections by reflectionDao.observeAll().collectAsState(initial = emptyList())
     val goals by dao.observeAll().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val habitPrefs = remember(context) { context.getSharedPreferences("aneuro_habit_checkins", Context.MODE_PRIVATE) }
+    var habitRefresh by remember { mutableIntStateOf(0) }
+    val todayKey = LocalDate.now().toString()
+    val habitGoals = goals.filter { it.category == "Habits" && it.progressPercent < 100 }
+    val completedHabitIds = remember(goals, habitRefresh, todayKey) {
+        habitGoals.filter { habitPrefs.getBoolean("habit_${it.id}_$todayKey", false) }.map { it.id }.toSet()
+    }
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var targetDate by remember { mutableStateOf("") }
@@ -180,6 +191,44 @@ fun PersonalGrowthScreen(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao
             }
         }
         item {
+            Surface(color = Color.White, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("TODAY'S HABITS", color = GrowthPurple, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Small actions, one day at a time", color = GrowthInk, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        Text("${completedHabitIds.size}/${habitGoals.size}", color = GrowthPurple, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+                    if (habitGoals.isEmpty()) {
+                        Text("Create a growth goal and choose the Habits focus area. It will appear here as a daily check-in.", color = Color.Gray, fontSize = 12.sp, lineHeight = 18.sp)
+                    } else {
+                        habitGoals.forEach { habit ->
+                            val checked = habit.id in completedHabitIds
+                            val streakStart = if (habitPrefs.getBoolean("habit_${habit.id}_$todayKey", false)) 0L else 1L
+                            var streak = 0
+                            for (offset in streakStart..364L) {
+                                val day = LocalDate.now().minusDays(offset).toString()
+                                if (habitPrefs.getBoolean("habit_${habit.id}_$day", false)) streak++ else break
+                            }
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                Checkbox(
+                                    checked = checked,
+                                    onCheckedChange = { value ->
+                                        habitPrefs.edit().putBoolean("habit_${habit.id}_$todayKey", value).apply()
+                                        habitRefresh++
+                                    }
+                                )
+                                Column(Modifier.weight(1f)) {
+                                    Text(habit.title, color = GrowthInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(if (streak > 0) "$streak-day streak" else "Start a gentle streak today", color = Color.Gray, fontSize = 10.sp)
+                                }
+                            }
+                        }
+                        Text("Daily check-ins are stored locally on this device. A missed day simply starts a new streak.", color = Color.Gray, fontSize = 10.sp, lineHeight = 15.sp)
+                    }
+                }
+            }
+        }
+        item {
             Surface(color = GrowthMist, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Text("TURN REFLECTION INTO ACTION", color = GrowthPurple, fontWeight = FontWeight.Bold, fontSize = 11.sp)
@@ -289,6 +338,24 @@ fun PersonalGrowthScreen(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao
                     Text(goal.title, color = GrowthInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     if (goal.description.isNotBlank()) Text(goal.description, color = Color.Gray, fontSize = 13.sp, lineHeight = 18.sp)
                     if (goal.targetDate.isNotBlank()) Text("Target: ${goal.targetDate}", color = Color.Gray, fontSize = 11.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(25, 50, 75, 100).forEach { milestone ->
+                            Surface(
+                                color = if (goal.progressPercent >= milestone) Color(0xFFE2F3ED) else GrowthMist,
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    if (goal.progressPercent >= milestone) "✓ $milestone%" else "$milestone%",
+                                    modifier = Modifier.padding(vertical = 7.dp),
+                                    color = if (goal.progressPercent >= milestone) Color(0xFF16856F) else GrowthPurple,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                )
+                            }
+                        }
+                    }
                     Slider(value = sliderValue, onValueChange = { sliderValue = it }, valueRange = 0f..100f, steps = 19)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("${sliderValue.toInt()}% progress", color = GrowthInk, fontSize = 12.sp)
