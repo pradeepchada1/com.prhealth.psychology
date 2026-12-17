@@ -92,7 +92,7 @@ fun ManoviraCompanionScreen(journalDao: JournalEntryDao, ageGroup: String) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Text("MANOVIRA Companion", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = CompanionInk)
+            Text("A-Neuro Companion", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = CompanionInk)
             Text("A quiet space to pause, reflect and choose a small next step.", color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
         }
         item {
@@ -277,7 +277,7 @@ fun ManoviraCompanionScreen(journalDao: JournalEntryDao, ageGroup: String) {
                         Text(entry.body, color = CompanionInk, fontSize = 12.sp, lineHeight = 18.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = {
-                                val shareText = entry.title + "\n\n" + entry.body + "\n\nShared from MANOVIRA Companion"
+                                val shareText = entry.title + "\n\n" + entry.body + "\n\nShared from A-Neuro Companion"
                                 try {
                                     val sendIntent = Intent(Intent.ACTION_SEND).apply {
                                         type = "text/plain"
