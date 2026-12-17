@@ -6,6 +6,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -209,6 +211,27 @@ private fun ManoviraApp(
 
     var tab by remember { mutableIntStateOf(0) }
     var exploreSection by remember { mutableStateOf("Self-discovery") }
+    var lastHomeBackPress by remember { mutableLongStateOf(0L) }
+    BackHandler(enabled = true) {
+        when {
+            tab == 2 && exploreSection != "Self-discovery" -> {
+                exploreSection = "Self-discovery"
+            }
+            tab != 0 -> {
+                tab = 0
+                exploreSection = "Self-discovery"
+            }
+            else -> {
+                val now = System.currentTimeMillis()
+                if (now - lastHomeBackPress <= 2_000L) {
+                    (context as? ComponentActivity)?.finish()
+                } else {
+                    lastHomeBackPress = now
+                    Toast.makeText(context, "Press Back again to exit A-Neuro", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
     Scaffold(
         containerColor = Page,
         bottomBar = {
@@ -246,7 +269,7 @@ private fun ManoviraApp(
                 pendingValidationPassword = password
                 backupStatus = ""
                 validateLauncher.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
-            }, backupStatus = backupStatus, backupHistoryJson = backupHistoryJson)
+            }, backupStatus = backupStatus, backupHistoryJson = backupHistoryJson, onSectionChange = { exploreSection = it })
             3 -> LearningLibraryScreen(padding)
             else -> SleepWellbeingScreen(sleepDao)
         }
