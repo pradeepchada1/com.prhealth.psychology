@@ -64,7 +64,7 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, journalDao: JournalEntryDao, age
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            listOf("Guided assessments", "Reflection history", "Self-discovery", "Emotional intelligence", "Emotion patterns", "My recommendations", "Weekly personal summary", "Monthly wellness report", "Wellness goals dashboard", "Daily practice", "Thinking patterns", "Stress & mindfulness", "Personal growth", "Weekly report", "My insights", "Support & safety", "A-Neuro Companion", "Privacy & settings").forEach { item ->
+            listOf("Guided assessments", "Reflection history", "Self-discovery", "Emotional intelligence", "Emotion patterns", "My recommendations", "Weekly personal summary", "Monthly wellness report", "Wellness goals dashboard", "Personal wellness timeline", "Daily practice", "Thinking patterns", "Stress & mindfulness", "Personal growth", "Weekly report", "My insights", "Support & safety", "A-Neuro Companion", "Privacy & settings").forEach { item ->
                 FilterChip(
                     selected = section == item,
                     onClick = { section = item },
@@ -88,6 +88,7 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, journalDao: JournalEntryDao, age
             "Weekly personal summary" -> PersonalizedWeeklySummaryScreen(ageGroup, moodDao, stressCheckInDao, sleepDao, dao)
             "Monthly wellness report" -> MonthlyWellnessReportScreen(ageGroup, moodDao, stressCheckInDao, sleepDao, dao)
             "Wellness goals dashboard" -> WellnessGoalsDashboardScreen(ageGroup, growthGoalDao, moodDao, stressCheckInDao, sleepDao)
+            "Personal wellness timeline" -> PersonalWellnessTimelineScreen(moodDao, stressCheckInDao, sleepDao, dao, journalDao, growthGoalDao)
             "Daily practice" -> DailyPsychologyPracticeScreen(ageGroup)
             "Emotional intelligence" -> TopicReflectionScreen(
                 dao = dao,
