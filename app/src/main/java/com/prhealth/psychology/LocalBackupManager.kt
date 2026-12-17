@@ -9,7 +9,7 @@ import org.json.JSONObject
 
 object LocalBackupManager {
     private const val FORMAT = "MANOVIRA_LOCAL_BACKUP"
-    private const val VERSION = 1
+    private const val VERSION = 2
     private const val MAX_FILE_CHARS = 20 * 1024 * 1024
     private const val MAX_ROWS_PER_TABLE = 10000
 
@@ -63,10 +63,56 @@ object LocalBackupManager {
                     put("createdAtEpochMillis", e.createdAtEpochMillis)
                 }) }
             })
+            put("localPreferences", JSONObject().apply {
+                put("aneuro_habit_checkins", sharedPreferencesToJson(context, "aneuro_habit_checkins"))
+                put("aneuro_daily_practice", sharedPreferencesToJson(context, "aneuro_daily_practice"))
+                put("aneuro_learning_progress", sharedPreferencesToJson(context, "aneuro_learning_progress"))
+            })
         }
         val output = context.contentResolver.openOutputStream(uri, "w")
             ?: error("Could not open the selected backup destination.")
         output.bufferedWriter(Charsets.UTF_8).use { it.write(root.toString(2)) }
+    }
+
+
+    private fun sharedPreferencesToJson(context: Context, name: String): JSONObject {
+        val source = context.getSharedPreferences(name, Context.MODE_PRIVATE).all
+        return JSONObject().apply {
+            source.forEach { (key, value) ->
+                when (value) {
+                    is String -> put(key, JSONObject().put("type", "string").put("value", value))
+                    is Boolean -> put(key, JSONObject().put("type", "boolean").put("value", value))
+                    is Int -> put(key, JSONObject().put("type", "int").put("value", value))
+                    is Long -> put(key, JSONObject().put("type", "long").put("value", value))
+                    is Float -> put(key, JSONObject().put("type", "float").put("value", value.toDouble()))
+                    is Set<*> -> put(key, JSONObject().put("type", "stringSet").put("value", JSONArray().apply {
+                        value.filterIsInstance<String>().sorted().forEach { put(it) }
+                    }))
+                }
+            }
+        }
+    }
+
+    private fun restoreSharedPreferences(context: Context, name: String, values: JSONObject?) {
+        if (values == null) return
+        val editor = context.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear()
+        val keys = values.keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            val item = values.optJSONObject(key) ?: continue
+            when (item.optString("type")) {
+                "string" -> editor.putString(key, item.optString("value"))
+                "boolean" -> editor.putBoolean(key, item.optBoolean("value"))
+                "int" -> editor.putInt(key, item.optInt("value"))
+                "long" -> editor.putLong(key, item.optLong("value"))
+                "float" -> editor.putFloat(key, item.optDouble("value").toFloat())
+                "stringSet" -> {
+                    val array = item.optJSONArray("value") ?: JSONArray()
+                    editor.putStringSet(key, (0 until array.length()).map { array.optString(it) }.toSet())
+                }
+            }
+        }
+        check(editor.commit()) { "Could not restore local $name settings." }
     }
 
     data class BackupSummary(
@@ -83,7 +129,7 @@ object LocalBackupManager {
         require(raw.length <= MAX_FILE_CHARS) { "This backup is too large to inspect safely." }
         val root = JSONObject(raw)
         require(root.optString("format") == FORMAT) { "This is not a compatible A-Neuro backup file." }
-        require(root.optInt("schemaVersion", -1) == VERSION) { "This backup version is not supported by this app version." }
+        require(root.optInt("schemaVersion", -1) in 1..VERSION) { "This backup version is not supported by this app version." }
         val names = listOf("moodEntries", "journalEntries", "reflectionSessions", "sleepLogs", "growthGoals", "stressCheckIns")
         val counts = names.associateWith { name ->
             val array = root.optJSONArray(name) ?: error("Backup is incomplete: missing $name.")
@@ -105,7 +151,7 @@ object LocalBackupManager {
         require(raw.length <= MAX_FILE_CHARS) { "This backup is too large to import safely." }
         val root = JSONObject(raw)
         require(root.optString("format") == FORMAT) { "This is not a compatible A-Neuro backup file." }
-        require(root.optInt("schemaVersion", -1) == VERSION) { "This backup version is not supported by this app version." }
+        require(root.optInt("schemaVersion", -1) in 1..VERSION) { "This backup version is not supported by this app version." }
 
         fun array(name: String): JSONArray {
             val value = root.optJSONArray(name) ?: error("Backup is incomplete: missing $name.")
@@ -167,6 +213,12 @@ object LocalBackupManager {
             database.sleepLogDao().insertAll(sleeps)
             database.growthGoalDao().insertAll(goals)
             database.stressCheckInDao().insertAll(stress)
+        }
+        if (root.has("localPreferences")) {
+            val preferences = root.getJSONObject("localPreferences")
+            restoreSharedPreferences(context, "aneuro_habit_checkins", preferences.optJSONObject("aneuro_habit_checkins"))
+            restoreSharedPreferences(context, "aneuro_daily_practice", preferences.optJSONObject("aneuro_daily_practice"))
+            restoreSharedPreferences(context, "aneuro_learning_progress", preferences.optJSONObject("aneuro_learning_progress"))
         }
         return moods.size + journals.size + reflections.size + sleeps.size + goals.size + stress.size
     }
