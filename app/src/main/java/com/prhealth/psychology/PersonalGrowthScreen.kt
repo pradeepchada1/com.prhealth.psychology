@@ -279,7 +279,7 @@ fun PersonalGrowthScreen(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao
         }
         item {
             Text("Try choosing goals that are specific, kind to yourself and flexible. Missing a day does not erase your progress.", color = Color.Gray, fontSize = 12.sp, lineHeight = 18.sp)
-            Text("MANOVIRA is an educational self-reflection tool, not a diagnosis or treatment service.", color = Color.Gray, fontSize = 11.sp)
+            Text("A-Neuro is an educational self-reflection tool, not a diagnosis or treatment service.", color = Color.Gray, fontSize = 11.sp)
         }
     }
 }
