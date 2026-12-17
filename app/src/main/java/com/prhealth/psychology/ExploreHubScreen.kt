@@ -61,7 +61,7 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, ageGroup: String, growthGoalDao:
         when (section) {
             "Guided assessments" -> GuidedAssessmentScreen(dao, ageGroup)
             "Reflection history" -> ReflectionHistoryScreen(dao)
-            "Personal growth" -> PersonalGrowthScreen(growthGoalDao)
+            "Personal growth" -> PersonalGrowthScreen(growthGoalDao, dao)
             "My insights" -> PersonalInsightsScreen(ageGroup, moodDao, stressCheckInDao)
             "Support & safety" -> SafetySupportScreen()
             "Privacy & settings" -> PrivacySettingsScreen(onDeleteAll, onExportBackup, onImportBackup, backupStatus)

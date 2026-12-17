@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.prhealth.psychology.data.local.GrowthGoalDao
 import com.prhealth.psychology.data.local.GrowthGoalEntity
+import com.prhealth.psychology.data.local.ReflectionSessionDao
 import kotlinx.coroutines.launch
 
 private val GrowthInk = Color(0xFF17243B)
@@ -22,7 +23,8 @@ private val GrowthMist = Color(0xFFEDE7F6)
 private val GrowthCategories = listOf("Wellbeing", "Learning", "Relationships", "Habits", "Confidence", "Other")
 
 @Composable
-fun PersonalGrowthScreen(dao: GrowthGoalDao) {
+fun PersonalGrowthScreen(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao) {
+    val reflections by reflectionDao.observeAll().collectAsState(initial = emptyList())
     val goals by dao.observeAll().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var title by remember { mutableStateOf("") }
@@ -59,6 +61,47 @@ fun PersonalGrowthScreen(dao: GrowthGoalDao) {
         item {
             Button(onClick = { showForm = !showForm }, modifier = Modifier.fillMaxWidth()) {
                 Text(if (showForm) "Close goal form" else "＋ Create a growth goal")
+            }
+        }
+        item {
+            Surface(color = GrowthMist, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text("TURN REFLECTION INTO ACTION", color = GrowthPurple, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    Text("Choose one small next step from something you explored.", color = GrowthInk, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text("Suggestions are optional prompts based on the activity you completed. They are not interpretations of your answers.", color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
+                }
+            }
+        }
+        val reflectionIdeas = listOf(
+            Triple("values-priorities-reflection-v1", "Give a personal value more space", "Wellbeing"),
+            Triple("strengths-reflection-v1", "Use a personal strength in a new way", "Confidence"),
+            Triple("coping-preferences-reflection-v1", "Try one supportive coping action", "Wellbeing")
+        )
+        reflectionIdeas.forEach { idea ->
+            val latest = reflections.firstOrNull { it.activityId == idea.first }
+            if (latest != null) {
+                item {
+                    Surface(color = Color.White, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(idea.third.uppercase(), color = GrowthPurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text(idea.second, color = GrowthInk, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                            Text("Inspired by your saved reflection · " + java.text.DateFormat.getDateInstance().format(java.util.Date(latest.completedAtEpochMillis)), color = Color.Gray, fontSize = 10.sp)
+                            Button(onClick = {
+                                val now = System.currentTimeMillis()
+                                scope.launch {
+                                    dao.insert(GrowthGoalEntity(
+                                        title = idea.second,
+                                        category = idea.third,
+                                        description = "A small action inspired by your own reflection. Choose a realistic step that feels useful to you; you can adjust this goal at any time.",
+                                        targetDate = "",
+                                        createdAtEpochMillis = now,
+                                        updatedAtEpochMillis = now
+                                    ))
+                                }
+                            }, modifier = Modifier.fillMaxWidth()) { Text("Add as a growth goal") }
+                        }
+                    }
+                }
             }
         }
         if (showForm) {
