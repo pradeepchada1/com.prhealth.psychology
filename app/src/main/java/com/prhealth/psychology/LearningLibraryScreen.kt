@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -157,9 +158,23 @@ fun LearningLibraryScreen(padding: PaddingValues) {
     var query by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("All") }
     var expandedTitle by remember { mutableStateOf<String?>(null) }
+    var statusFilter by remember { mutableStateOf("All lessons") }
+    val context = LocalContext.current
+    val preferences = remember(context) {
+        context.getSharedPreferences("aneuro_learning_progress", android.content.Context.MODE_PRIVATE)
+    }
+    var completedTitles by remember(preferences) {
+        mutableStateOf(preferences.getStringSet("completed_titles", emptySet())?.toSet() ?: emptySet())
+    }
+    var bookmarkedTitles by remember(preferences) {
+        mutableStateOf(preferences.getStringSet("bookmarked_titles", emptySet())?.toSet() ?: emptySet())
+    }
     val categories = listOf("All", "Emotions", "Stress", "Thinking", "CBT", "Emotional intelligence", "Relationships", "Communication", "Habits", "Mindfulness", "Sleep", "Focus")
     val visibleArticles = learningArticles.filter { article ->
         (selectedCategory == "All" || article.category == selectedCategory) &&
+            (statusFilter == "All lessons" ||
+                (statusFilter == "Completed" && article.title in completedTitles) ||
+                (statusFilter == "Bookmarked" && article.title in bookmarkedTitles)) &&
             (query.isBlank() || article.title.contains(query, true) ||
                 article.summary.contains(query, true) || article.category.contains(query, true))
     }
@@ -173,6 +188,18 @@ fun LearningLibraryScreen(padding: PaddingValues) {
             Text("Psychology library", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = LearningInk)
             Spacer(Modifier.height(5.dp))
             Text("Short, practical learning guides for everyday self-understanding.", color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
+            Spacer(Modifier.height(10.dp))
+            Surface(color = LearningMist, shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text("YOUR LEARNING JOURNEY", color = LearningPurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("${completedTitles.size} of ${learningArticles.size} lessons completed · ${bookmarkedTitles.size} bookmarked", color = LearningInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    LinearProgressIndicator(
+                        progress = { completedTitles.size.toFloat() / learningArticles.size },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = LearningPurple
+                    )
+                }
+            }
         }
         item {
             OutlinedTextField(
@@ -183,6 +210,20 @@ fun LearningLibraryScreen(padding: PaddingValues) {
                 label = { Text("Search learning topics") },
                 shape = RoundedCornerShape(15.dp)
             )
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text("Your library", color = LearningInk, fontWeight = FontWeight.SemiBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("All lessons", "Completed", "Bookmarked").forEach { filter ->
+                        FilterChip(
+                            selected = statusFilter == filter,
+                            onClick = { statusFilter = filter },
+                            label = { Text(filter, fontSize = 11.sp) }
+                        )
+                    }
+                }
+            }
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -218,6 +259,24 @@ fun LearningLibraryScreen(padding: PaddingValues) {
                     Text(article.category.uppercase(), color = LearningPurple, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                     Text(article.title, color = LearningInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     Text(article.summary, color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TextButton(
+                            onClick = {
+                                bookmarkedTitles = if (article.title in bookmarkedTitles) bookmarkedTitles - article.title else bookmarkedTitles + article.title
+                                preferences.edit().putStringSet("bookmarked_titles", bookmarkedTitles.toSet()).apply()
+                            }
+                        ) {
+                            Text(if (article.title in bookmarkedTitles) "★ Bookmarked" else "☆ Bookmark")
+                        }
+                        TextButton(
+                            onClick = {
+                                completedTitles = if (article.title in completedTitles) completedTitles - article.title else completedTitles + article.title
+                                preferences.edit().putStringSet("completed_titles", completedTitles.toSet()).apply()
+                            }
+                        ) {
+                            Text(if (article.title in completedTitles) "✓ Completed" else "Mark complete")
+                        }
+                    }
                     Text(if (expandedTitle == article.title) "Close guide" else "Read guide  →", color = LearningPurple, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                     if (expandedTitle == article.title) {
                         HorizontalDivider(color = LearningMist)
