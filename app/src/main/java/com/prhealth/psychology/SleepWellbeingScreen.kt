@@ -27,7 +27,7 @@ private val SleepPurple = Color(0xFF7052A3)
 private val SleepMist = Color(0xFFEDE7F6)
 
 @Composable
-fun SleepWellbeingScreen(dao: SleepLogDao) {
+fun SleepWellbeingScreen(dao: SleepLogDao, language: String = "English") {
     val logs by dao.observeAll().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var hoursText by remember { mutableStateOf("7") }
@@ -50,13 +50,13 @@ fun SleepWellbeingScreen(dao: SleepLogDao) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Text("Sleep & wellbeing", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = SleepInk)
-            Text("Record your rest and notice personal patterns over time. Your entries stay on this device.", color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
+            Text(uiText(language, "Sleep & wellbeing", "నిద్ర & శ్రేయస్సు", "नींद और कल्याण"), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = SleepInk)
+            Text(uiText(language, "Record your rest and notice personal patterns over time. Your entries stay on this device.", "మీ విశ్రాంతిని నమోదు చేసి కాలక్రమేణా మీ అలవాట్లను గమనించండి. మీ నమోదులు ఈ పరికరంలోనే ఉంటాయి.", "अपनी नींद दर्ज करें और समय के साथ अपने पैटर्न देखें। आपकी प्रविष्टियाँ इसी डिवाइस पर रहती हैं।"), color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
         }
         item {
             Surface(color = SleepMist, shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Your recent overview", color = SleepInk, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(uiText(language, "Your recent overview", "ఇటీవలి సమీక్ష", "आपकी हाल की झलक"), color = SleepInk, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     Text(if (averageMinutes == null) "Add a sleep log to begin seeing your recent pattern." else "Average in recent 7-day window: ${(averageMinutes / 60).toInt()}h ${(averageMinutes % 60).toInt()}m", color = SleepPurple, fontWeight = FontWeight.SemiBold)
                     Text("${weekLogs.size} entr${if (weekLogs.size == 1) "y" else "ies"} recorded in the recent 7-day window.", color = Color.Gray, fontSize = 12.sp)
                     Text("This is a personal diary summary, not a sleep-quality score or medical interpretation.", color = SleepInk, fontSize = 11.sp, lineHeight = 16.sp)
@@ -66,13 +66,13 @@ fun SleepWellbeingScreen(dao: SleepLogDao) {
         item {
             Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Log last night's sleep", color = SleepInk, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    Text("Sleep duration", color = SleepInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Text(uiText(language, "Log last night's sleep", "నిన్నటి రాత్రి నిద్రను నమోదు చేయండి", "पिछली रात की नींद दर्ज करें"), color = SleepInk, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Text(uiText(language, "Sleep duration", "నిద్ర వ్యవధి", "नींद की अवधि"), color = SleepInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedTextField(
                             value = hoursText,
                             onValueChange = { hoursText = it.filter(Char::isDigit).take(2) },
-                            label = { Text("Hours") },
+                            label = { Text(uiText(language, "Hours", "గంటలు", "घंटे")) },
                             modifier = Modifier.weight(1f),
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
@@ -80,7 +80,7 @@ fun SleepWellbeingScreen(dao: SleepLogDao) {
                         OutlinedTextField(
                             value = minutesText,
                             onValueChange = { minutesText = it.filter(Char::isDigit).take(2) },
-                            label = { Text("Minutes") },
+                            label = { Text(uiText(language, "Minutes", "నిమిషాలు", "मिनट")) },
                             modifier = Modifier.weight(1f),
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
@@ -88,7 +88,7 @@ fun SleepWellbeingScreen(dao: SleepLogDao) {
                     }
                     Text("How did your sleep feel?  ${quality.toInt()} / 5", color = SleepInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     Slider(value = quality, onValueChange = { quality = it }, valueRange = 1f..5f, steps = 3)
-                    Text("How did you feel on waking?", color = SleepInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Text(uiText(language, "How did you feel on waking?", "నిద్రలేచినప్పుడు ఎలా అనిపించింది?", "जागने पर कैसा महसूस हुआ?"), color = SleepInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     listOf("Tired", "A little tired", "Okay", "Refreshed", "Energised").chunked(2).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                             row.forEach { feeling ->
@@ -138,12 +138,12 @@ fun SleepWellbeingScreen(dao: SleepLogDao) {
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("Save sleep log") }
+                    ) { Text(uiText(language, "Save sleep log", "నిద్ర నమోదు సేవ్ చేయండి", "नींद लॉग सेव करें")) }
                     if (message.isNotBlank()) Text(message, color = SleepPurple, fontSize = 12.sp)
                 }
             }
         }
-        item { Text("Sleep history", color = SleepInk, fontSize = 19.sp, fontWeight = FontWeight.Bold) }
+        item { Text(uiText(language, "Sleep history", "నిద్ర చరిత్ర", "नींद का इतिहास"), color = SleepInk, fontSize = 19.sp, fontWeight = FontWeight.Bold) }
         if (logs.isEmpty()) {
             item { Text("Your saved entries will appear here.", color = Color.Gray, fontSize = 13.sp) }
         }
@@ -154,7 +154,7 @@ fun SleepWellbeingScreen(dao: SleepLogDao) {
                     Text("${log.durationMinutes / 60}h ${log.durationMinutes % 60}m · Feeling: ${log.morningFeeling}", color = SleepInk, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     Text("Personal sleep rating: ${log.quality}/5", color = Color.Gray, fontSize = 12.sp)
                     if (log.note.isNotBlank()) Text(log.note, color = Color.Gray, fontSize = 12.sp)
-                    TextButton(onClick = { scope.launch { dao.deleteById(log.id) } }) { Text("Delete entry") }
+                    TextButton(onClick = { scope.launch { dao.deleteById(log.id) } }) { Text(uiText(language, "Delete entry", "నమోదును తొలగించండి", "प्रविष्टि हटाएँ")) }
                 }
             }
         }
