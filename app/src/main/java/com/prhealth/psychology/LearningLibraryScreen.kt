@@ -154,7 +154,7 @@ private val learningArticles = listOf(
 )
 
 @Composable
-fun LearningLibraryScreen(padding: PaddingValues) {
+fun LearningLibraryScreen(padding: PaddingValues, language: String = "English") {
     var query by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("All") }
     var expandedTitle by remember { mutableStateOf<String?>(null) }
@@ -185,13 +185,13 @@ fun LearningLibraryScreen(padding: PaddingValues) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Text("Psychology library", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = LearningInk)
+            Text(uiText(language, "Psychology library", "మనోవిజ్ఞాన గ్రంథాలయం", "मनोविज्ञान पुस्तकालय"), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = LearningInk)
             Spacer(Modifier.height(5.dp))
-            Text("Short, practical learning guides for everyday self-understanding.", color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
+            Text(uiText(language, "Short, practical learning guides for everyday self-understanding.", "రోజువారీ స్వీయ అవగాహన కోసం సంక్షిప్తమైన, ఆచరణాత్మక మార్గదర్శకాలు.", "रोज़मर्रा की आत्म-समझ के लिए छोटे और व्यावहारिक मार्गदर्शक।"), color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
             Spacer(Modifier.height(10.dp))
             Surface(color = LearningMist, shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text("YOUR LEARNING JOURNEY", color = LearningPurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(uiText(language, "YOUR LEARNING JOURNEY", "మీ అభ్యాస ప్రయాణం", "आपकी सीखने की यात्रा"), color = LearningPurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     Text("${completedTitles.size} of ${learningArticles.size} lessons completed · ${bookmarkedTitles.size} bookmarked", color = LearningInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     LinearProgressIndicator(
                         progress = { completedTitles.size.toFloat() / learningArticles.size },
