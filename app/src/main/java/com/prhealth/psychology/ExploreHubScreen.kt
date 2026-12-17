@@ -64,7 +64,7 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, journalDao: JournalEntryDao, age
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            listOf("Guided assessments", "Reflection history", "Self-discovery", "Emotional intelligence", "Emotion patterns", "My recommendations", "Daily practice", "Thinking patterns", "Stress & mindfulness", "Personal growth", "Weekly report", "My insights", "Support & safety", "A-Neuro Companion", "Privacy & settings").forEach { item ->
+            listOf("Guided assessments", "Reflection history", "Self-discovery", "Emotional intelligence", "Emotion patterns", "My recommendations", "Weekly personal summary", "Daily practice", "Thinking patterns", "Stress & mindfulness", "Personal growth", "Weekly report", "My insights", "Support & safety", "A-Neuro Companion", "Privacy & settings").forEach { item ->
                 FilterChip(
                     selected = section == item,
                     onClick = { section = item },
@@ -85,6 +85,7 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, journalDao: JournalEntryDao, age
             "Stress & mindfulness" -> StressMindfulnessScreen(ageGroup, stressCheckInDao)
             "Emotion patterns" -> EmotionPatternsDashboard(moodDao)
             "My recommendations" -> PersonalizedWellnessRecommendationsScreen(ageGroup, moodDao, stressCheckInDao, sleepDao) { section = it }
+            "Weekly personal summary" -> PersonalizedWeeklySummaryScreen(ageGroup, moodDao, stressCheckInDao, sleepDao, dao)
             "Daily practice" -> DailyPsychologyPracticeScreen(ageGroup)
             "Emotional intelligence" -> TopicReflectionScreen(
                 dao = dao,
@@ -532,6 +533,108 @@ private fun PersonalizedWellnessRecommendationsScreen(
                     Modifier.padding(15.dp), color = ExploreInk, fontSize = 11.sp, lineHeight = 17.sp
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun PersonalizedWeeklySummaryScreen(
+    ageGroup: String,
+    moodDao: com.prhealth.psychology.data.local.MoodEntryDao,
+    stressDao: com.prhealth.psychology.data.local.StressCheckInDao,
+    sleepDao: SleepLogDao,
+    reflectionDao: ReflectionSessionDao
+) {
+    val moods by moodDao.observeAll().collectAsState(initial = emptyList())
+    val stresses by stressDao.observeAll().collectAsState(initial = emptyList())
+    val sleeps by sleepDao.observeAll().collectAsState(initial = emptyList())
+    val reflections by reflectionDao.observeAll().collectAsState(initial = emptyList())
+    val context = LocalContext.current
+    val practicePrefs = remember(context) { context.getSharedPreferences("aneuro_daily_practice", android.content.Context.MODE_PRIVATE) }
+    val completedPracticeDates = remember(practicePrefs) { practicePrefs.getStringSet("completed_dates", emptySet())?.toSet().orEmpty() }
+    val today = LocalDate.now()
+    val zone = java.time.ZoneId.systemDefault()
+    val thisStart = today.minusDays(6).atStartOfDay(zone).toInstant().toEpochMilli()
+    val thisEnd = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+    val previousStart = today.minusDays(13).atStartOfDay(zone).toInstant().toEpochMilli()
+    val previousEnd = today.minusDays(6).atStartOfDay(zone).toInstant().toEpochMilli()
+    val thisMoods = moods.filter { it.createdAtEpochMillis in thisStart until thisEnd }
+    val previousMoods = moods.filter { it.createdAtEpochMillis in previousStart until previousEnd }
+    val thisStress = stresses.filter { it.createdAtEpochMillis in thisStart until thisEnd }
+    val previousStress = stresses.filter { it.createdAtEpochMillis in previousStart until previousEnd }
+    val thisSleep = sleeps.filter { it.sleepDateEpochMillis in thisStart until thisEnd }
+    val previousSleep = sleeps.filter { it.sleepDateEpochMillis in previousStart until previousEnd }
+    val thisReflections = reflections.count { it.completedAtEpochMillis in thisStart until thisEnd }
+    val practiceCount = completedPracticeDates.count { value ->
+        runCatching { LocalDate.parse(value) }.getOrNull()?.let { !it.isBefore(today.minusDays(6)) && !it.isAfter(today) } == true
+    }
+    fun average(values: List<Int>): Double? = values.takeIf { it.isNotEmpty() }?.average()
+    val moodNow = average(thisMoods.map { it.intensity })
+    val moodBefore = average(previousMoods.map { it.intensity })
+    val stressNow = average(thisStress.map { it.level })
+    val stressBefore = average(previousStress.map { it.level })
+    val sleepNow = average(thisSleep.map { it.quality })
+    val sleepBefore = average(previousSleep.map { it.quality })
+    if (ageGroup != "18 years or older") {
+        Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
+            Text("Weekly personal summaries are not enabled for this age group", color = ExploreInk, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            Text("Age-appropriate reporting needs specialist review. Your saved records remain on this device.", color = Color.Gray, lineHeight = 20.sp)
+        }
+        return
+    }
+    LazyColumn(Modifier.fillMaxSize().background(Color(0xFFFAF9FC)), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        item {
+            Text("Your week, in perspective", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = ExploreInk)
+            Text("A personal summary of the check-ins and small steps you chose to record.", color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
+            Text("Last 7 days · " + today.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy")), color = ExplorePurple, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        }
+        item {
+            Surface(color = ExploreMist, shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text("SMALL STEPS YOU TOOK", color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column { Text(practiceCount.toString(), color = ExploreInk, fontSize = 22.sp, fontWeight = FontWeight.Bold); Text("Daily practices", color = ExploreInk, fontSize = 10.sp) }
+                        Column { Text(thisReflections.toString(), color = ExploreInk, fontSize = 22.sp, fontWeight = FontWeight.Bold); Text("Reflections", color = ExploreInk, fontSize = 10.sp) }
+                    }
+                    Text(thisMoods.size.toString() + " mood · " + thisStress.size + " stress · " + thisSleep.size + " sleep check-ins", color = ExploreInk, fontSize = 12.sp)
+                }
+            }
+        }
+        item { WeeklyPersonalMetric("Mood self-ratings", moodNow, moodBefore, thisMoods.size, "These ratings describe only the scale you selected.") }
+        item { WeeklyPersonalMetric("Stress self-ratings", stressNow, stressBefore, thisStress.size, "Stress is shown separately; it is not combined with mood.") }
+        item { WeeklyPersonalMetric("Sleep quality ratings", sleepNow, sleepBefore, thisSleep.size, "This compares your recorded ratings, not a clinical sleep measure.") }
+        item {
+            Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text("A gentle look back", color = ExploreInk, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("You recorded " + (thisMoods.size + thisStress.size + thisSleep.size) + " check-in(s), saved " + thisReflections + " reflection(s), and completed " + practiceCount + " daily practice(s) this week. Notice what felt useful, without needing to meet a target.", color = ExploreInk, fontSize = 13.sp, lineHeight = 19.sp)
+                    Text("What is one small thing you would like to carry into next week?", color = ExplorePurple, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                }
+            }
+        }
+        item {
+            Surface(color = ExploreMist, shape = RoundedCornerShape(16.dp)) {
+                Text("This summary compares this seven-day period with the previous seven days where records exist. Changes do not establish causes or indicate a diagnosis. Practice counts are read from your existing on-device daily-practice history.", Modifier.padding(15.dp), color = ExploreInk, fontSize = 11.sp, lineHeight = 17.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun WeeklyPersonalMetric(title: String, current: Double?, previous: Double?, count: Int, detail: String) {
+    val comparison = when {
+        current == null -> "No entries this week"
+        previous == null -> "No previous-week data to compare"
+        kotlin.math.abs(current - previous) < 0.05 -> "About the same as last week"
+        else -> String.format("%+.1f points vs last week", current - previous)
+    }
+    Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(title, color = ExploreInk, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text(current?.let { String.format("%.1f / 5", it) } ?: "No entries this week", color = ExplorePurple, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            Text(count.toString() + " saved record(s) · " + comparison, color = Color.Gray, fontSize = 11.sp)
+            Text(detail, color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
         }
     }
 }
