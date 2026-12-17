@@ -64,7 +64,7 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, journalDao: JournalEntryDao, age
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            listOf("Guided assessments", "Reflection history", "Self-discovery", "Emotional intelligence", "Emotion patterns", "Daily practice", "Thinking patterns", "Stress & mindfulness", "Personal growth", "Weekly report", "My insights", "Support & safety", "A-Neuro Companion", "Privacy & settings").forEach { item ->
+            listOf("Guided assessments", "Reflection history", "Self-discovery", "Emotional intelligence", "Emotion patterns", "My recommendations", "Daily practice", "Thinking patterns", "Stress & mindfulness", "Personal growth", "Weekly report", "My insights", "Support & safety", "A-Neuro Companion", "Privacy & settings").forEach { item ->
                 FilterChip(
                     selected = section == item,
                     onClick = { section = item },
@@ -84,6 +84,7 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, journalDao: JournalEntryDao, age
             "Self-discovery" -> PersonalityExploreScreen(dao, ageGroup)
             "Stress & mindfulness" -> StressMindfulnessScreen(ageGroup, stressCheckInDao)
             "Emotion patterns" -> EmotionPatternsDashboard(moodDao)
+            "My recommendations" -> PersonalizedWellnessRecommendationsScreen(ageGroup, moodDao, stressCheckInDao, sleepDao) { section = it }
             "Daily practice" -> DailyPsychologyPracticeScreen(ageGroup)
             "Emotional intelligence" -> TopicReflectionScreen(
                 dao = dao,
@@ -406,4 +407,131 @@ private fun DailyPsychologyPracticeScreen(ageGroup: String) {
    }
   }
  }
+}
+
+
+private data class WellnessRecommendation(
+    val title: String,
+    val reason: String,
+    val action: String,
+    val destination: String,
+    val detail: String
+)
+
+@Composable
+private fun PersonalizedWellnessRecommendationsScreen(
+    ageGroup: String,
+    moodDao: com.prhealth.psychology.data.local.MoodEntryDao,
+    stressDao: com.prhealth.psychology.data.local.StressCheckInDao,
+    sleepDao: SleepLogDao,
+    onNavigate: (String) -> Unit
+) {
+    val moods by moodDao.observeAll().collectAsState(initial = emptyList())
+    val stresses by stressDao.observeAll().collectAsState(initial = emptyList())
+    val sleeps by sleepDao.observeAll().collectAsState(initial = emptyList())
+    val now = System.currentTimeMillis()
+    val start = now - 14L * 24L * 60L * 60L * 1000L
+    val recentMoods = moods.filter { it.createdAtEpochMillis in start..now }
+    val recentStress = stresses.filter { it.createdAtEpochMillis in start..now }
+    val recentSleep = sleeps.filter { it.createdAtEpochMillis in start..now }
+    val moodAverage = recentMoods.takeIf { it.isNotEmpty() }?.map { it.intensity }?.average()
+    val stressAverage = recentStress.takeIf { it.isNotEmpty() }?.map { it.level }?.average()
+    val sleepQualityAverage = recentSleep.takeIf { it.isNotEmpty() }?.map { it.quality }?.average()
+    val recommendations = buildList {
+        if (stressAverage != null && stressAverage >= 4.0) {
+            add(WellnessRecommendation(
+                "Make room for a calming pause",
+                "Your average self-rated stress was ${String.format("%.1f", stressAverage)} / 5 across ${recentStress.size} recent check-ins.",
+                "Try a grounding exercise",
+                "Stress & mindfulness",
+                "Choose the 5–4–3–2–1 grounding practice or gentle breathing. Stop if it feels uncomfortable."
+            ))
+        }
+        if (sleepQualityAverage != null && sleepQualityAverage <= 2.5) {
+            add(WellnessRecommendation(
+                "Try a gentle evening wind-down",
+                "Your average recorded sleep quality was ${String.format("%.1f", sleepQualityAverage)} / 5 across ${recentSleep.size} sleep logs.",
+                "Open sleep wind-down",
+                "Stress & mindfulness",
+                "Explore the flexible wind-down checklist. It is an educational routine, not a sleep treatment."
+            ))
+        }
+        if (moodAverage != null && moodAverage <= 2.5) {
+            add(WellnessRecommendation(
+                "Give your feelings a little space",
+                "Your average mood intensity rating was ${String.format("%.1f", moodAverage)} / 5 across ${recentMoods.size} recent mood check-ins.",
+                "Try a daily reflection",
+                "Daily practice",
+                "Use today's short reflection to name what is present and consider one supportive next step."
+            ))
+        }
+        if (recentMoods.isEmpty() || recentStress.isEmpty() || recentSleep.isEmpty()) {
+            add(WellnessRecommendation(
+                "Build a gentle check-in habit",
+                "Some areas have no recent entries, so recommendations are limited to the information you chose to record.",
+                "Explore your patterns",
+                "Emotion patterns",
+                "A few optional check-ins over time can help you review your own notes. You do not need to track everything."
+            ))
+        }
+        if (isEmpty()) {
+            add(WellnessRecommendation(
+                "Continue what feels supportive",
+                "Your recent self-ratings do not currently point to one of the simple prompts used here.",
+                "Explore your strengths",
+                "Self-discovery",
+                "Try a strengths or values reflection, or revisit a practice you already find helpful."
+            ))
+        }
+    }
+    val adult = ageGroup == "18 years or older"
+
+    if (!adult) {
+        Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
+            Text("Personal recommendations are not enabled for this age group yet", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = ExploreInk)
+            Spacer(Modifier.height(8.dp))
+            Text("Age-appropriate recommendation experiences need specialist review. Your existing entries remain stored locally.", color = Color.Gray, lineHeight = 20.sp)
+        }
+        return
+    }
+
+    LazyColumn(
+        Modifier.fillMaxSize().background(Color(0xFFFAF9FC)),
+        contentPadding = PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(13.dp)
+    ) {
+        item {
+            Text("Your wellness recommendations", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = ExploreInk)
+            Text("Gentle suggestions based only on the check-ins you chose to save in the last 14 days.", color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
+        }
+        item {
+            Surface(color = ExploreMist, shape = RoundedCornerShape(17.dp)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("RECENT RECORDS", color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("${recentMoods.size} mood · ${recentStress.size} stress · ${recentSleep.size} sleep", color = ExploreInk, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text("These are simple prompts, not predictions. Missing records are not treated as negative results.", color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
+                }
+            }
+        }
+        items(recommendations) { recommendation ->
+            Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(recommendation.title, color = ExploreInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text(recommendation.reason, color = ExplorePurple, fontSize = 12.sp, lineHeight = 17.sp)
+                    Text(recommendation.detail, color = ExploreInk, fontSize = 13.sp, lineHeight = 19.sp)
+                    Button(onClick = { onNavigate(recommendation.destination) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(recommendation.action)
+                    }
+                }
+            }
+        }
+        item {
+            Surface(color = Color(0xFFEAF5F4), shape = RoundedCornerShape(16.dp)) {
+                Text(
+                    "A-Neuro does not diagnose, predict mental health conditions or determine causes from these ratings. The thresholds are simple wellness prompts, not clinical cut-offs. You remain in control: skip any suggestion that does not feel right. If you are struggling or feel unsafe, reach out to a trusted person or qualified professional.",
+                    Modifier.padding(15.dp), color = ExploreInk, fontSize = 11.sp, lineHeight = 17.sp
+                )
+            }
+        }
+    }
 }
