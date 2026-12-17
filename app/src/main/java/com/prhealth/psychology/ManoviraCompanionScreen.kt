@@ -1,5 +1,7 @@
 package com.prhealth.psychology
 
+import android.content.Intent
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -9,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,6 +56,7 @@ private val CompanionThemes = listOf(
 @Composable
 fun ManoviraCompanionScreen(journalDao: JournalEntryDao, ageGroup: String) {
     val entries by journalDao.observeAll().collectAsState(initial = emptyList())
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var themeName by remember { mutableStateOf(CompanionThemes.first().name) }
     var promptIndex by remember { mutableIntStateOf(0) }
@@ -272,6 +276,19 @@ fun ManoviraCompanionScreen(journalDao: JournalEntryDao, ageGroup: String) {
                         Text(java.text.DateFormat.getDateTimeInstance().format(java.util.Date(entry.updatedAtEpochMillis)), color = Color.Gray, fontSize = 10.sp)
                         Text(entry.body, color = CompanionInk, fontSize = 12.sp, lineHeight = 18.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = {
+                                val shareText = entry.title + "\n\n" + entry.body + "\n\nShared from MANOVIRA Companion"
+                                try {
+                                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_SUBJECT, entry.title)
+                                        putExtra(Intent.EXTRA_TEXT, shareText)
+                                    }
+                                    context.startActivity(Intent.createChooser(sendIntent, "Share reflection"))
+                                } catch (_: Exception) {
+                                    status = "Could not open the sharing options. Please try again."
+                                }
+                            }) { Text("Share") }
                             TextButton(onClick = { editingEntry = entry; editBody = entry.body }) { Text("Edit") }
                             TextButton(onClick = { deletingEntry = entry }) { Text("Delete") }
                         }
