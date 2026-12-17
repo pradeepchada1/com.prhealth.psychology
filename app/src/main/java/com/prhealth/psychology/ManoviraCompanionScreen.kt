@@ -60,6 +60,8 @@ fun ManoviraCompanionScreen(journalDao: JournalEntryDao, ageGroup: String) {
     var status by remember { mutableStateOf("") }
     var editingEntry by remember { mutableStateOf<JournalEntryEntity?>(null) }
     var editBody by remember { mutableStateOf("") }
+    var historyQuery by remember { mutableStateOf("") }
+    var historyRange by remember { mutableStateOf("All") }
     val theme = CompanionThemes.first { it.name == themeName }
     val prompt = theme.prompts[promptIndex % theme.prompts.size]
 
@@ -147,9 +149,50 @@ fun ManoviraCompanionScreen(journalDao: JournalEntryDao, ageGroup: String) {
             }
         }
         item { Text("Your saved companion reflections", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = CompanionInk) }
-        val saved = entries.filter { it.entryType == "COMPANION" }
-        if (saved.isEmpty()) {
+        item {
+            OutlinedTextField(
+                value = historyQuery,
+                onValueChange = { historyQuery = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Search reflections") },
+                placeholder = { Text("Search title or reflection text") },
+                shape = RoundedCornerShape(14.dp)
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("All", "Today", "7 days", "30 days").forEach { range ->
+                    FilterChip(
+                        selected = historyRange == range,
+                        onClick = { historyRange = range },
+                        label = { Text(range) }
+                    )
+                }
+            }
+        }
+        val now = System.currentTimeMillis()
+        val todayStart = java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.HOUR_OF_DAY, 0)
+            set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        val cutoff = when (historyRange) {
+            "Today" -> todayStart
+            "7 days" -> now - 7L * 24 * 60 * 60 * 1000
+            "30 days" -> now - 30L * 24 * 60 * 60 * 1000
+            else -> Long.MIN_VALUE
+        }
+        val allSaved = entries.filter { it.entryType == "COMPANION" }
+        val saved = allSaved.filter { entry ->
+            val matchesText = historyQuery.isBlank() ||
+                entry.title.contains(historyQuery.trim(), ignoreCase = true) ||
+                entry.body.contains(historyQuery.trim(), ignoreCase = true)
+            matchesText && entry.updatedAtEpochMillis >= cutoff
+        }
+        if (allSaved.isEmpty()) {
             item { Text("Your saved reflections will appear here. Nothing is shared or uploaded.", color = Color.Gray, fontSize = 12.sp) }
+        } else if (saved.isEmpty()) {
+            item { Text("No reflections match this search or date filter. Try a different word or range.", color = Color.Gray, fontSize = 12.sp) }
         } else {
             items(saved, key = { it.id }) { entry ->
                 Surface(color = Color.White, shape = RoundedCornerShape(16.dp)) {
