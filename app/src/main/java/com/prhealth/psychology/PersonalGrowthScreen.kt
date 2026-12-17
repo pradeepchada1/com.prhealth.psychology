@@ -33,6 +33,7 @@ fun PersonalGrowthScreen(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao
     var category by remember { mutableStateOf(GrowthCategories.first()) }
     var showForm by remember { mutableStateOf(false) }
     var editingGoal by remember { mutableStateOf<GrowthGoalEntity?>(null) }
+    var deletingGoal by remember { mutableStateOf<GrowthGoalEntity?>(null) }
     var selectedFilter by remember { mutableStateOf("Active") }
 
     val completed = goals.count { it.progressPercent >= 100 }
@@ -43,6 +44,31 @@ fun PersonalGrowthScreen(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao
         "Active" -> goals.filter { it.progressPercent < 100 }
         else -> goals
     }.sortedWith(compareBy<GrowthGoalEntity> { it.progressPercent >= 100 }.thenByDescending { it.updatedAtEpochMillis })
+
+    if (deletingGoal != null) {
+        val target = deletingGoal!!
+        AlertDialog(
+            onDismissRequest = { deletingGoal = null },
+            title = { Text("Delete this growth goal?", color = GrowthInk, fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    "\"${target.title}\" will be removed from your goals on this device. This action cannot be undone.",
+                    color = Color.Gray
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    scope.launch {
+                        dao.delete(target)
+                        deletingGoal = null
+                    }
+                }) { Text("Delete goal", color = Color(0xFFB44B5A)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { deletingGoal = null }) { Text("Keep goal") }
+            }
+        )
+    }
 
     if (editingGoal != null) {
         val current = editingGoal!!
@@ -272,7 +298,7 @@ fun PersonalGrowthScreen(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         TextButton(onClick = { editingGoal = goal }) { Text("Edit goal") }
-                        TextButton(onClick = { scope.launch { dao.delete(goal) } }) { Text("Delete", color = Color(0xFFB44B5A)) }
+                        TextButton(onClick = { deletingGoal = goal }) { Text("Delete", color = Color(0xFFB44B5A)) }
                     }
                 }
             }
