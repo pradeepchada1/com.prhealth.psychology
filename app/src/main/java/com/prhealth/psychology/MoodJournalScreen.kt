@@ -46,13 +46,13 @@ fun MoodJournalScreen(moodDao: MoodEntryDao, journalDao: JournalEntryDao, langua
                 }
             }
         }
-        if (section == "Mood") MoodEntryContent(moodDao)
+        if (section == "Mood") MoodEntryContent(moodDao, language)
         else JournalContent(journalDao)
     }
 }
 
 @Composable
-private fun MoodEntryContent(dao: MoodEntryDao) {
+private fun MoodEntryContent(dao: MoodEntryDao, language: String) {
     val entries by dao.observeAll().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var mood by remember { mutableStateOf("Good") }
