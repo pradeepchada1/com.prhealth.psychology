@@ -96,6 +96,7 @@ fun GuidedAssessmentScreen(dao: ReflectionSessionDao, ageGroup: String) {
     var reflectionNote by remember(selectedId) { mutableStateOf("") }
     var savedSummary by remember { mutableStateOf("") }
     var historyDetail by remember { mutableStateOf<String?>(null) }
+    var pendingHistoryDelete by remember { mutableStateOf<ReflectionSessionEntity?>(null) }
     val selected = GuidedAssessments.firstOrNull { it.id == selectedId }
 
     if (ageGroup != "18 years or older") {
@@ -274,13 +275,28 @@ fun GuidedAssessmentScreen(dao: ReflectionSessionDao, ageGroup: String) {
                         Text(if (entry.acknowledgementAtEpochMillis > 0L) "Activity notice acknowledged" else "Acknowledgement not recorded for this entry", color = Color.Gray, fontSize = 10.sp)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = { historyDetail = entry.reflectionSummary }) { Text("View reflection") }
-                            TextButton(onClick = { scope.launch { dao.deleteById(entry.id) } }) { Text("Delete") }
+                            TextButton(onClick = { pendingHistoryDelete = entry }) { Text("Delete") }
                         }
                         }
                     }
                 }
             }
         }
+    }
+
+    pendingHistoryDelete?.let { entry ->
+        AlertDialog(
+            onDismissRequest = { pendingHistoryDelete = null },
+            title = { Text("Delete saved reflection?") },
+            text = { Text("This entry will be permanently deleted from this device. Your other reflections will remain unchanged.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    scope.launch { dao.deleteById(entry.id) }
+                    pendingHistoryDelete = null
+                }) { Text("Delete reflection") }
+            },
+            dismissButton = { TextButton(onClick = { pendingHistoryDelete = null }) { Text("Keep reflection") } }
+        )
     }
 
     if (selected != null && !started) {
