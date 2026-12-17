@@ -88,6 +88,53 @@ fun PersonalInsightsScreen(
         )
     }
 
+    val weeklySummaries = (3 downTo 0).map { offset ->
+        val weekStart = today.minusWeeks(offset.toLong()).with(java.time.DayOfWeek.MONDAY)
+        val weekEnd = weekStart.plusDays(7)
+        val weekMoods = moods.filter {
+            val date = Instant.ofEpochMilli(it.createdAtEpochMillis).atZone(zone).toLocalDate()
+            !date.isBefore(weekStart) && date.isBefore(weekEnd) && it.createdAtEpochMillis <= now
+        }
+        val weekStress = stresses.filter {
+            val date = Instant.ofEpochMilli(it.createdAtEpochMillis).atZone(zone).toLocalDate()
+            !date.isBefore(weekStart) && date.isBefore(weekEnd) && it.createdAtEpochMillis <= now
+        }
+        val weekSleep = sleepLogs.filter {
+            val date = Instant.ofEpochMilli(it.createdAtEpochMillis).atZone(zone).toLocalDate()
+            !date.isBefore(weekStart) && date.isBefore(weekEnd) && it.createdAtEpochMillis <= now
+        }
+        PeriodInsight(
+            label = "Week of " + weekStart.format(DateTimeFormatter.ofPattern("d MMM")),
+            moodAverage = weekMoods.takeIf { it.isNotEmpty() }?.map { it.intensity }?.average(),
+            stressAverage = weekStress.takeIf { it.isNotEmpty() }?.map { it.level }?.average(),
+            sleepAverage = weekSleep.takeIf { it.isNotEmpty() }?.map { it.quality }?.average(),
+            entryCount = weekMoods.size + weekStress.size + weekSleep.size
+        )
+    }
+    val monthlySummaries = (2 downTo 0).map { offset ->
+        val monthStart = today.withDayOfMonth(1).minusMonths(offset.toLong())
+        val monthEnd = monthStart.plusMonths(1)
+        val monthMoods = moods.filter {
+            val date = Instant.ofEpochMilli(it.createdAtEpochMillis).atZone(zone).toLocalDate()
+            !date.isBefore(monthStart) && date.isBefore(monthEnd) && it.createdAtEpochMillis <= now
+        }
+        val monthStress = stresses.filter {
+            val date = Instant.ofEpochMilli(it.createdAtEpochMillis).atZone(zone).toLocalDate()
+            !date.isBefore(monthStart) && date.isBefore(monthEnd) && it.createdAtEpochMillis <= now
+        }
+        val monthSleep = sleepLogs.filter {
+            val date = Instant.ofEpochMilli(it.createdAtEpochMillis).atZone(zone).toLocalDate()
+            !date.isBefore(monthStart) && date.isBefore(monthEnd) && it.createdAtEpochMillis <= now
+        }
+        PeriodInsight(
+            label = monthStart.format(DateTimeFormatter.ofPattern("MMMM yyyy")),
+            moodAverage = monthMoods.takeIf { it.isNotEmpty() }?.map { it.intensity }?.average(),
+            stressAverage = monthStress.takeIf { it.isNotEmpty() }?.map { it.level }?.average(),
+            sleepAverage = monthSleep.takeIf { it.isNotEmpty() }?.map { it.quality }?.average(),
+            entryCount = monthMoods.size + monthStress.size + monthSleep.size
+        )
+    }
+
     if (!adult) {
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
             Text("Personal insights are not enabled for this age group yet", color = InsightInk, fontSize = 21.sp, fontWeight = FontWeight.Bold)
@@ -239,6 +286,24 @@ fun PersonalInsightsScreen(
         }
         item {
             Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Weekly review", color = InsightInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text("A week-by-week view of the ratings you saved. Weeks begin on Monday.", color = Color.Gray, fontSize = 11.sp)
+                    weeklySummaries.forEach { period ->
+                        PeriodInsightRow(period)
+                    }
+                    Divider(color = InsightMist)
+                    Text("Monthly review", color = InsightInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text("A month-by-month view of your saved check-ins.", color = Color.Gray, fontSize = 11.sp)
+                    monthlySummaries.forEach { period ->
+                        PeriodInsightRow(period)
+                    }
+                    Text("Averages are shown only when you have entries for that measure. Entry totals combine check-ins, not scores.", color = Color.Gray, fontSize = 10.sp, lineHeight = 15.sp)
+                }
+            }
+        }
+        item {
+            Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Text("Emotions you recorded most", color = InsightInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     if (emotionCounts.isEmpty()) {
@@ -294,6 +359,40 @@ private data class DailyInsight(
     val sleepQualityAverage: Double?,
     val sleepCount: Int
 )
+
+private data class PeriodInsight(
+    val label: String,
+    val moodAverage: Double?,
+    val stressAverage: Double?,
+    val sleepAverage: Double?,
+    val entryCount: Int
+)
+
+@Composable
+private fun PeriodInsightRow(period: PeriodInsight) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(period.label, color = InsightInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text("${period.entryCount} entries", color = Color.Gray, fontSize = 10.sp)
+        }
+        val values = listOf(
+            "Mood" to period.moodAverage,
+            "Stress" to period.stressAverage,
+            "Sleep" to period.sleepAverage
+        )
+        values.forEach { (label, average) ->
+            if (average != null) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(label, color = InsightPurple, fontSize = 10.sp)
+                    Text(String.format("%.1f / 5", average), color = InsightInk, fontSize = 10.sp)
+                }
+            }
+        }
+        if (period.entryCount == 0) {
+            Text("No saved check-ins", color = Color.Gray, fontSize = 10.sp)
+        }
+    }
+}
 
 @Composable
 private fun InsightMetric(label: String, value: String, modifier: Modifier = Modifier) {
