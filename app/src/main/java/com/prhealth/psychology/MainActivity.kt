@@ -37,7 +37,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import com.prhealth.psychology.data.local.ManoviraDatabase
 
-private val Context.manoviraStore by preferencesDataStore(name = "manovira_preferences")
+internal val Context.manoviraStore by preferencesDataStore(name = "manovira_preferences")
 private val KEY_SETUP_COMPLETE = booleanPreferencesKey("setup_complete")
 private val KEY_DISPLAY_NAME = stringPreferencesKey("display_name")
 private val KEY_AGE_GROUP = stringPreferencesKey("age_group")
@@ -162,7 +162,8 @@ private fun ManoviraApp(
                 val recordLines = summary.recordCounts.entries.joinToString(" · ") { "${it.key}: ${it.value}" }
                 val preferenceLines = summary.localPreferenceCounts.entries.joinToString(" · ") { "${it.key.removePrefix("aneuro_")}: ${it.value} settings" }
                 val preferenceNote = if (summary.includesLocalPreferences) preferenceLines else "Not included (legacy backup)"
-                backupStatus = "Backup verified · Version ${summary.schemaVersion} · Exported $date\nRecords: $recordLines\nLocal settings: $preferenceNote\nTotal: ${summary.totalRecords} records and ${summary.totalLocalSettings} settings. No app data was changed."
+                val setupNote = if (summary.includesDataStorePreferences) "Setup preferences: ${summary.dataStorePreferenceCount}" else "Setup preferences: not included (Version 1/2 backup)"
+                backupStatus = "Backup verified · Version ${summary.schemaVersion} · Exported $date\nRecords: $recordLines\nLocal settings: $preferenceNote\n$setupNote\nTotal: ${summary.totalRecords} records and ${summary.totalLocalSettings} settings. No app data was changed."
                 recordBackupEvent("Backup validated", "Version ${summary.schemaVersion} · ${summary.totalRecords} records · ${summary.totalLocalSettings} settings · $date")
             } catch (error: Exception) {
                 backupStatus = "Validation failed: ${error.message ?: "The file could not be checked."} No app data was changed."

@@ -16,7 +16,7 @@ internal object BackupCrypto {
     const val ITERATIONS = 210_000
     data class EncryptedPayload(val salt: ByteArray, val iv: ByteArray, val ciphertext: ByteArray, val iterations: Int)
 
-    fun supportsLegacySchema(version: Int): Boolean = version in 1..2
+    fun supportsLegacySchema(version: Int): Boolean = version in 1..3
     fun isEncryptedFormat(format: String): Boolean = format == ENCRYPTED_FORMAT
 
     fun encrypt(plainText: ByteArray, password: String): EncryptedPayload {

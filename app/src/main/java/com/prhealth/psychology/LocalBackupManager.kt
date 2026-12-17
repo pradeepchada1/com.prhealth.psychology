@@ -3,6 +3,8 @@ package com.prhealth.psychology
 import android.content.Context
 import android.net.Uri
 import androidx.room.withTransaction
+import androidx.datastore.preferences.core.*
+import kotlinx.coroutines.flow.first
 import com.prhealth.psychology.data.local.*
 import org.json.JSONArray
 import org.json.JSONObject
@@ -22,12 +24,13 @@ object LocalBackupManager {
     private const val MIN_PASSWORD_LENGTH = 8
     private const val KDF_NAME = "PBKDF2WithHmacSHA256"
     private const val CIPHER_NAME = "AES/GCM/NoPadding"
-    private const val VERSION = 2
+    private const val VERSION = 3
     private const val MAX_FILE_CHARS = 20 * 1024 * 1024
     private const val MAX_ROWS_PER_TABLE = 10000
 
     suspend fun exportTo(context: Context, database: ManoviraDatabase, uri: Uri, password: String) {
         require(password.length >= MIN_PASSWORD_LENGTH) { "Use a backup password with at least 8 characters." }
+        val setupPreferences = dataStorePreferencesToJson(context)
         val root = JSONObject().apply {
             put("format", FORMAT)
             put("schemaVersion", VERSION)
@@ -77,6 +80,7 @@ object LocalBackupManager {
                     put("createdAtEpochMillis", e.createdAtEpochMillis)
                 }) }
             })
+            put("dataStorePreferences", setupPreferences)
             put("localPreferences", JSONObject().apply {
                 put("aneuro_habit_checkins", sharedPreferencesToJson(context, "aneuro_habit_checkins"))
                 put("aneuro_daily_practice", sharedPreferencesToJson(context, "aneuro_daily_practice"))
@@ -140,6 +144,70 @@ object LocalBackupManager {
         catch (_: Exception) { error("The decrypted backup content is invalid.") }
     }
 
+
+
+    private suspend fun dataStorePreferencesToJson(context: Context): JSONObject {
+        val values = context.manoviraStore.data.first().asMap()
+        return JSONObject().apply {
+            values.forEach { (key, value) ->
+                when (value) {
+                    is String -> put(key.name, JSONObject().put("type", "string").put("value", value))
+                    is Boolean -> put(key.name, JSONObject().put("type", "boolean").put("value", value))
+                    is Int -> put(key.name, JSONObject().put("type", "int").put("value", value))
+                    is Long -> put(key.name, JSONObject().put("type", "long").put("value", value))
+                    is Float -> put(key.name, JSONObject().put("type", "float").put("value", value.toDouble()))
+                    is Double -> put(key.name, JSONObject().put("type", "double").put("value", value))
+                    is Set<*> -> put(key.name, JSONObject().put("type", "stringSet").put("value", JSONArray().apply {
+                        value.filterIsInstance<String>().sorted().forEach { put(it) }
+                    }))
+                    else -> error("Unsupported setup preference type: ${key.name}")
+                }
+            }
+        }
+    }
+
+    private fun validateDataStorePreferences(values: JSONObject) {
+        val keys = values.keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            require(key.isNotBlank() && key.length <= 200) { "Invalid setup preference key." }
+            val item = values.optJSONObject(key) ?: error("Invalid setup preference entry.")
+            when (item.optString("type")) {
+                "string" -> require(item.opt("value") is String) { "Invalid setup text preference." }
+                "boolean" -> require(item.opt("value") is Boolean) { "Invalid setup preference value." }
+                "int", "long", "float", "double" -> require(item.opt("value") is Number) { "Invalid setup preference number." }
+                "stringSet" -> {
+                    val array = item.optJSONArray("value") ?: error("Invalid setup preference list.")
+                    require(array.length() <= 10000) { "Setup preference list is too large." }
+                    for (index in 0 until array.length()) require(array.opt(index) is String) { "Invalid setup preference list item." }
+                }
+                else -> error("Unsupported setup preference type in backup.")
+            }
+        }
+    }
+
+    private suspend fun restoreDataStorePreferences(context: Context, values: JSONObject) {
+        context.manoviraStore.edit { preferences ->
+            preferences.clear()
+            val keys = values.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                val item = values.getJSONObject(key)
+                when (item.getString("type")) {
+                    "string" -> preferences[stringPreferencesKey(key)] = item.getString("value")
+                    "boolean" -> preferences[booleanPreferencesKey(key)] = item.getBoolean("value")
+                    "int" -> preferences[intPreferencesKey(key)] = item.getInt("value")
+                    "long" -> preferences[longPreferencesKey(key)] = item.getLong("value")
+                    "float" -> preferences[floatPreferencesKey(key)] = item.getDouble("value").toFloat()
+                    "double" -> preferences[doublePreferencesKey(key)] = item.getDouble("value")
+                    "stringSet" -> {
+                        val array = item.getJSONArray("value")
+                        preferences[stringSetPreferencesKey(key)] = (0 until array.length()).map { array.getString(it) }.toSet()
+                    }
+                }
+            }
+        }
+    }
 
     private fun sharedPreferencesToJson(context: Context, name: String): JSONObject {
         val source = context.getSharedPreferences(name, Context.MODE_PRIVATE).all
@@ -210,10 +278,12 @@ object LocalBackupManager {
         val schemaVersion: Int,
         val recordCounts: Map<String, Int>,
         val localPreferenceCounts: Map<String, Int>,
-        val includesLocalPreferences: Boolean
+        val includesLocalPreferences: Boolean,
+        val dataStorePreferenceCount: Int,
+        val includesDataStorePreferences: Boolean
     ) {
         val totalRecords: Int get() = recordCounts.values.sum()
-        val totalLocalSettings: Int get() = localPreferenceCounts.values.sum()
+        val totalLocalSettings: Int get() = localPreferenceCounts.values.sum() + dataStorePreferenceCount
     }
 
     private fun validateBackupRoot(root: JSONObject): BackupSummary {
@@ -239,6 +309,11 @@ object LocalBackupManager {
                 }
             }
         }
+        val dataStorePreferences = root.optJSONObject("dataStorePreferences")
+        if (root.optInt("schemaVersion") >= 3) {
+            require(dataStorePreferences != null) { "Backup is incomplete: setup preferences section is missing." }
+            validateDataStorePreferences(dataStorePreferences)
+        }
         val preferenceCounts = preferenceNames.associateWith { name ->
             localPreferences?.optJSONObject(name)?.length() ?: 0
         }
@@ -249,7 +324,9 @@ object LocalBackupManager {
             root.optInt("schemaVersion"),
             counts,
             preferenceCounts,
-            localPreferences != null
+            localPreferences != null,
+            dataStorePreferences?.length() ?: 0,
+            dataStorePreferences != null
         )
     }
 
@@ -329,6 +406,7 @@ object LocalBackupManager {
             restoreSharedPreferences(context, "aneuro_daily_practice", preferences.optJSONObject("aneuro_daily_practice"))
             restoreSharedPreferences(context, "aneuro_learning_progress", preferences.optJSONObject("aneuro_learning_progress"))
         }
+        root.optJSONObject("dataStorePreferences")?.let { restoreDataStorePreferences(context, it) }
         return moods.size + journals.size + reflections.size + sleeps.size + goals.size + stress.size
     }
 }
