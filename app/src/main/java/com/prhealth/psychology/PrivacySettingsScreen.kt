@@ -30,7 +30,7 @@ fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: () -> Unit, o
         Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
             Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Text("Designed for offline use", color = PrivacyPurple, fontWeight = FontWeight.Bold)
-                Text("MANOVIRA's current features save mood entries, journal notes, reflections, sleep logs, stress check-ins and growth goals in the app's local Room database. The app does not require an account or cloud sync.", color = PrivacyInk, fontSize = 13.sp, lineHeight = 19.sp)
+                Text("A-Neuro's current features save mood entries, journal notes, reflections, sleep logs, stress check-ins and growth goals in the app's local Room database. The app does not require an account or cloud sync.", color = PrivacyInk, fontSize = 13.sp, lineHeight = 19.sp)
                 HorizontalDivider()
                 Text("Your device matters", color = PrivacyPurple, fontWeight = FontWeight.Bold)
                 Text("Anyone who can unlock your device or access an unprotected backup may be able to view your information. Use a secure screen lock and do not share your device or backup files with people you do not trust.", color = PrivacyInk, fontSize = 13.sp, lineHeight = 19.sp)
@@ -39,13 +39,13 @@ fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: () -> Unit, o
                 Text("Create a portable JSON copy of your mood entries, journal, reflections, sleep logs, stress check-ins and growth goals. Backups are saved only where you choose through the Android file picker.", color = PrivacyInk, fontSize = 13.sp, lineHeight = 19.sp)
                 HorizontalDivider()
                 Text("Wellbeing limits", color = PrivacyPurple, fontWeight = FontWeight.Bold)
-                Text("MANOVIRA is an educational self-reflection tool. It does not diagnose, treat, monitor emergencies or replace a qualified professional.", color = PrivacyInk, fontSize = 13.sp, lineHeight = 19.sp)
+                Text("A-Neuro is an educational self-reflection tool. It does not diagnose, treat, monitor emergencies or replace a qualified professional.", color = PrivacyInk, fontSize = 13.sp, lineHeight = 19.sp)
             }
         }
         Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
             Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Local backup & restore", color = PrivacyInk, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                Text("Export creates a readable, unencrypted JSON file containing sensitive personal entries. Keep it in a secure location and do not share it casually. Restore validates the file before changing anything. Restoring replaces all current saved records in MANOVIRA with the records in that backup; it cannot be merged or undone.", color = PrivacyInk, fontSize = 13.sp, lineHeight = 19.sp)
+                Text("Export creates a readable, unencrypted JSON file containing sensitive personal entries. Keep it in a secure location and do not share it casually. Restore validates the file before changing anything. Restoring replaces all current saved records in A-Neuro with the records in that backup; it cannot be merged or undone.", color = PrivacyInk, fontSize = 13.sp, lineHeight = 19.sp)
                 Button(onClick = onExportBackup, modifier = Modifier.fillMaxWidth()) { Text("Create backup") }
                 OutlinedButton(onClick = { showRestoreDialog = true }, modifier = Modifier.fillMaxWidth()) { Text("Restore from backup") }
                 if (backupStatus.isNotBlank()) {
@@ -64,13 +64,13 @@ fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: () -> Unit, o
                 ) { Text("Delete all data") }
             }
         }
-        Text("MANOVIRA does not send your journal or reflection content to a MANOVIRA server. This statement describes the current app build and should be reviewed again before any future online feature is added.", color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
+        Text("A-Neuro does not send your journal or reflection content to a A-Neuro server. This statement describes the current app build and should be reviewed again before any future online feature is added.", color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
     }
 
     if (showRestoreDialog) {
         AlertDialog(
             onDismissRequest = { showRestoreDialog = false },
-            title = { Text("Replace current MANOVIRA records?") },
+            title = { Text("Replace current A-Neuro records?") },
             text = { Text("Restoring a backup permanently replaces all currently saved mood, journal, reflection, sleep, stress and growth-goal records. This cannot be undone. Continue only if you are sure.") },
             confirmButton = {
                 TextButton(onClick = { showRestoreDialog = false; onImportBackup() }) {
@@ -89,7 +89,7 @@ fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: () -> Unit, o
             title = { Text("Permanently delete all data?") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("This removes every locally saved MANOVIRA record and resets onboarding. There is no undo. Create a backup first if you may need these records later.")
+                    Text("This removes every locally saved A-Neuro record and resets onboarding. There is no undo. Create a backup first if you may need these records later.")
                     OutlinedTextField(
                         value = confirmation,
                         onValueChange = { confirmation = it.take(10) },
