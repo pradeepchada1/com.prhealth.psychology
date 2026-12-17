@@ -205,8 +205,7 @@ object LocalBackupManager {
         val totalLocalSettings: Int get() = localPreferenceCounts.values.sum()
     }
 
-    suspend fun validateBackup(context: Context, uri: Uri, password: String? = null): BackupSummary {
-        val root = readBackupRoot(context, uri, password)
+    private fun validateBackupRoot(root: JSONObject): BackupSummary {
         require(root.optString("format") == FORMAT) { "This is not a compatible A-Neuro backup file." }
         require(BackupCrypto.supportsLegacySchema(root.optInt("schemaVersion", -1))) { "This backup version is not supported by this app version." }
         validateLocalPreferences(root)
@@ -243,11 +242,14 @@ object LocalBackupManager {
         )
     }
 
+    suspend fun validateBackup(context: Context, uri: Uri, password: String? = null): BackupSummary {
+        return validateBackupRoot(readBackupRoot(context, uri, password))
+    }
+
     suspend fun restoreFrom(context: Context, database: ManoviraDatabase, uri: Uri, password: String? = null): Int {
+        // Complete structural validation and entity conversion happen before any existing data is deleted.
         val root = readBackupRoot(context, uri, password)
-        require(root.optString("format") == FORMAT) { "This is not a compatible A-Neuro backup file." }
-        require(root.optInt("schemaVersion", -1) in 1..VERSION) { "This backup version is not supported by this app version." }
-        validateLocalPreferences(root)
+        validateBackupRoot(root)
 
         fun array(name: String): JSONArray {
             val value = root.optJSONArray(name) ?: error("Backup is incomplete: missing $name.")
