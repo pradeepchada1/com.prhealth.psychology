@@ -38,6 +38,17 @@ fun PersonalGrowthScreen(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao
     val completedHabitIds = remember(goals, habitRefresh, todayKey) {
         habitGoals.filter { habitPrefs.getBoolean("habit_${it.id}_$todayKey", false) }.map { it.id }.toSet()
     }
+    val weeklyHabitStats = remember(goals, habitRefresh, todayKey) {
+        (6 downTo 0).map { daysAgo ->
+            val day = LocalDate.now().minusDays(daysAgo.toLong())
+            val checked = habitGoals.count { habitPrefs.getBoolean("habit_${it.id}_$day", false) }
+            Triple(day, checked, habitGoals.size)
+        }
+    }
+    val weeklyHabitRate = if (habitGoals.isEmpty()) 0 else {
+        val possible = weeklyHabitStats.sumOf { it.third }
+        if (possible == 0) 0 else (weeklyHabitStats.sumOf { it.second } * 100 / possible)
+    }
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var targetDate by remember { mutableStateOf("") }
@@ -224,6 +235,32 @@ fun PersonalGrowthScreen(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao
                             }
                         }
                         Text("Daily check-ins are stored locally on this device. A missed day simply starts a new streak.", color = Color.Gray, fontSize = 10.sp, lineHeight = 15.sp)
+                        Spacer(Modifier.height(4.dp))
+                        Divider(color = GrowthMist)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("LAST 7 DAYS", color = GrowthPurple, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 1.sp)
+                            Text("Consistency · $weeklyHabitRate%", color = GrowthInk, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            weeklyHabitStats.forEach { (day, checkedCount, total) ->
+                                Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Surface(
+                                        color = if (total > 0 && checkedCount == total) Color(0xFFE2F3ED) else if (checkedCount > 0) GrowthMist else Color(0xFFF3F1F5),
+                                        shape = RoundedCornerShape(8.dp)
+                                    ) {
+                                        Text(
+                                            if (total == 0) "–" else "$checkedCount/$total",
+                                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 6.dp),
+                                            color = GrowthInk,
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                    Text(day.dayOfWeek.name.take(1), color = Color.Gray, fontSize = 9.sp)
+                                }
+                            }
+                        }
+                        Text("Consistency is the share of habit check-ins completed across the last seven days. It is a progress indicator, not a rating of you.", color = Color.Gray, fontSize = 10.sp, lineHeight = 15.sp)
                     }
                 }
             }
