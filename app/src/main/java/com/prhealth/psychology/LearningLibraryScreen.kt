@@ -94,6 +94,61 @@ private val learningArticles = listOf(
             "Reduce stimulation" to "Dim bright lights and put away demanding tasks when practical.",
             "Be kind to yourself" to "Rest can vary from night to night. Avoid turning sleep into a test."
         )
+    ),
+    LearningArticle(
+        "CBT", "CBT basics: thoughts, feelings and actions",
+        "Cognitive behavioural approaches explore how thoughts, feelings, body sensations and actions can influence one another.",
+        listOf(
+            "Notice a situation" to "Describe what happened using observable details, without adding an interpretation.",
+            "Catch the thought" to "Write the first thought that came to mind and name the feeling that followed.",
+            "Explore the response" to "Notice what you did next and whether it helped in the short and longer term.",
+            "Try a balanced alternative" to "Consider another realistic perspective and one small action. You do not need to force positive thinking.",
+            "Use support when needed" to "This learning guide is not CBT treatment. A qualified mental health professional can help you practise these methods safely."
+        )
+    ),
+    LearningArticle(
+        "CBT", "Working with difficult thoughts",
+        "Difficult thoughts can feel convincing, especially under stress. You can practise responding with curiosity rather than arguing with yourself.",
+        listOf(
+            "Give the thought a name" to "For example: 'I am having the thought that I will fail.' This creates a little distance without dismissing the concern.",
+            "Separate facts from predictions" to "Write what you know, what you are assuming and what remains uncertain.",
+            "Look for a fairer view" to "What information might you be overlooking? What would you say to someone you care about?",
+            "Choose a next step" to "Pick one small, safe action that is possible now, even if the thought remains.",
+            "Be gentle" to "If this exercise increases distress, pause and consider support from someone you trust or a qualified professional."
+        )
+    ),
+    LearningArticle(
+        "Emotional intelligence", "Emotional intelligence in everyday life",
+        "Emotional intelligence is a broad set of skills often discussed in terms of noticing emotions, understanding others and responding thoughtfully.",
+        listOf(
+            "Recognise your signals" to "Notice feelings, body sensations and the situations around them.",
+            "Build an emotion vocabulary" to "Try precise words such as frustrated, hopeful, lonely, relieved or uncertain.",
+            "Pause before responding" to "A brief pause can create room to choose a response that fits your values.",
+            "Practise empathy" to "Ask what another person may be experiencing while remembering that you cannot know their feelings without asking.",
+            "Respect boundaries" to "Understanding someone does not mean agreeing with them or ignoring your own needs."
+        )
+    ),
+    LearningArticle(
+        "Communication", "Healthy communication and boundaries",
+        "Clear communication combines listening, expressing needs respectfully and recognising that each person has limits.",
+        listOf(
+            "Use a clear observation" to "Describe the specific situation rather than labelling the other person's character.",
+            "Speak from your perspective" to "Try 'I feel...' and 'I need...' statements without assuming the other person's intentions.",
+            "Make a specific request" to "Explain what would help, using a practical and respectful request.",
+            "Listen and clarify" to "Reflect back what you heard and ask questions when something is unclear.",
+            "Hold a boundary" to "A boundary describes what you will do to protect your wellbeing. It is not a way to control another person."
+        )
+    ),
+    LearningArticle(
+        "Focus", "Supporting memory and concentration",
+        "Attention and memory vary with sleep, stress, health, surroundings and the demands placed on us. Small environmental changes may help.",
+        listOf(
+            "Choose one priority" to "Write down the next task and define what 'finished for now' means.",
+            "Reduce competing cues" to "Silence non-essential notifications and keep only the materials you need nearby.",
+            "Work in manageable intervals" to "Try a short, realistic focus period followed by a brief break. Adjust it to your needs.",
+            "Use external reminders" to "Calendars, checklists and notes can reduce the need to hold every detail in memory.",
+            "Review the basics" to "Regular rest, meals, movement and hydration support general wellbeing. Persistent or concerning memory changes deserve professional advice."
+        )
     )
 )
 
@@ -102,7 +157,7 @@ fun LearningLibraryScreen(padding: PaddingValues) {
     var query by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("All") }
     var expandedTitle by remember { mutableStateOf<String?>(null) }
-    val categories = listOf("All", "Emotions", "Stress", "Thinking", "Relationships", "Habits", "Mindfulness", "Sleep")
+    val categories = listOf("All", "Emotions", "Stress", "Thinking", "CBT", "Emotional intelligence", "Relationships", "Communication", "Habits", "Mindfulness", "Sleep", "Focus")
     val visibleArticles = learningArticles.filter { article ->
         (selectedCategory == "All" || article.category == selectedCategory) &&
             (query.isBlank() || article.title.contains(query, true) ||
