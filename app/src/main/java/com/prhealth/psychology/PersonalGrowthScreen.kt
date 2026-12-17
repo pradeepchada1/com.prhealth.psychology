@@ -32,8 +32,75 @@ fun PersonalGrowthScreen(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao
     var targetDate by remember { mutableStateOf("") }
     var category by remember { mutableStateOf(GrowthCategories.first()) }
     var showForm by remember { mutableStateOf(false) }
+    var editingGoal by remember { mutableStateOf<GrowthGoalEntity?>(null) }
+    var selectedFilter by remember { mutableStateOf("Active") }
+
     val completed = goals.count { it.progressPercent >= 100 }
-    val average = if (goals.isEmpty()) 0 else goals.map { it.progressPercent }.average().toInt()
+    val active = goals.size - completed
+    val average = if (goals.isEmpty()) 0 else goals.map { it.progressPercent.coerceIn(0, 100) }.average().toInt()
+    val visibleGoals = when (selectedFilter) {
+        "Completed" -> goals.filter { it.progressPercent >= 100 }
+        "Active" -> goals.filter { it.progressPercent < 100 }
+        else -> goals
+    }.sortedWith(compareBy<GrowthGoalEntity> { it.progressPercent >= 100 }.thenByDescending { it.updatedAtEpochMillis })
+
+    if (editingGoal != null) {
+        val current = editingGoal!!
+        AlertDialog(
+            onDismissRequest = { editingGoal = null },
+            title = { Text("Edit your growth goal", color = GrowthInk, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    OutlinedTextField(
+                        value = current.title,
+                        onValueChange = { editingGoal = current.copy(title = it.take(70)) },
+                        label = { Text("Goal title") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = current.description,
+                        onValueChange = { editingGoal = current.copy(description = it.take(240)) },
+                        label = { Text("Why is this important? (Optional)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 2
+                    )
+                    Text("Focus area", color = GrowthInk, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                    GrowthCategories.chunked(3).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            row.forEach { option ->
+                                FilterChip(
+                                    selected = current.category == option,
+                                    onClick = { editingGoal = current.copy(category = option) },
+                                    label = { Text(option, fontSize = 10.sp) }
+                                )
+                            }
+                        }
+                    }
+                    OutlinedTextField(
+                        value = current.targetDate,
+                        onValueChange = { editingGoal = current.copy(targetDate = it.take(40)) },
+                        label = { Text("Target date (optional)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val updated = editingGoal!!
+                        scope.launch {
+                            dao.update(updated.copy(title = updated.title.trim(), description = updated.description.trim(), targetDate = updated.targetDate.trim(), updatedAtEpochMillis = System.currentTimeMillis()))
+                            editingGoal = null
+                        }
+                    },
+                    enabled = current.title.isNotBlank()
+                ) { Text("Save changes") }
+            },
+            dismissButton = { TextButton(onClick = { editingGoal = null }) { Text("Cancel") } }
+        )
+    }
 
     LazyColumn(
         Modifier.fillMaxSize().background(Color(0xFFFAF9FC)),
@@ -46,15 +113,38 @@ fun PersonalGrowthScreen(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao
         }
         item {
             Surface(color = GrowthMist, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Text("YOUR JOURNEY", color = GrowthPurple, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         GrowthStat("Goals", goals.size.toString())
+                        GrowthStat("In progress", active.toString())
                         GrowthStat("Completed", completed.toString())
-                        GrowthStat("Average progress", "$average%")
                     }
                     LinearProgressIndicator(progress = average / 100f, modifier = Modifier.fillMaxWidth(), color = GrowthPurple)
+                    Text("Average progress · $average%", color = GrowthInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     Text("Progress is a personal tracking aid, not a psychological score.", color = GrowthInk, fontSize = 11.sp)
+                }
+            }
+        }
+        if (goals.isNotEmpty()) {
+            item {
+                Surface(color = Color.White, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Text("FOCUS AREAS", color = GrowthPurple, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        GrowthCategories.forEach { focus ->
+                            val categoryGoals = goals.filter { it.category == focus }
+                            if (categoryGoals.isNotEmpty()) {
+                                val categoryAverage = categoryGoals.map { it.progressPercent.coerceIn(0, 100) }.average().toInt()
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text(focus, color = GrowthInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                        Text("${categoryGoals.size} goal(s) · $categoryAverage%", color = Color.Gray, fontSize = 11.sp)
+                                    }
+                                    LinearProgressIndicator(progress = categoryAverage / 100f, modifier = Modifier.fillMaxWidth(), color = GrowthPurple)
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -80,25 +170,30 @@ fun PersonalGrowthScreen(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao
         reflectionIdeas.forEach { idea ->
             val latest = reflections.firstOrNull { it.activityId == idea.first }
             if (latest != null) {
+                val alreadyActive = goals.any { it.title == idea.second && it.progressPercent < 100 }
                 item {
                     Surface(color = Color.White, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(idea.third.uppercase(), color = GrowthPurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             Text(idea.second, color = GrowthInk, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                             Text("Inspired by your saved reflection · " + java.text.DateFormat.getDateInstance().format(java.util.Date(latest.completedAtEpochMillis)), color = Color.Gray, fontSize = 10.sp)
-                            Button(onClick = {
-                                val now = System.currentTimeMillis()
-                                scope.launch {
-                                    dao.insert(GrowthGoalEntity(
-                                        title = idea.second,
-                                        category = idea.third,
-                                        description = "A small action inspired by your own reflection. Choose a realistic step that feels useful to you; you can adjust this goal at any time.",
-                                        targetDate = "",
-                                        createdAtEpochMillis = now,
-                                        updatedAtEpochMillis = now
-                                    ))
-                                }
-                            }, modifier = Modifier.fillMaxWidth()) { Text("Add as a growth goal") }
+                            Button(
+                                onClick = {
+                                    val now = System.currentTimeMillis()
+                                    scope.launch {
+                                        dao.insert(GrowthGoalEntity(
+                                            title = idea.second,
+                                            category = idea.third,
+                                            description = "A small action inspired by your own reflection. Choose a realistic step that feels useful to you; you can adjust this goal at any time.",
+                                            targetDate = "",
+                                            createdAtEpochMillis = now,
+                                            updatedAtEpochMillis = now
+                                        ))
+                                    }
+                                },
+                                enabled = !alreadyActive,
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text(if (alreadyActive) "Already in your active goals" else "Add as a growth goal") }
                         }
                     }
                 }
@@ -119,7 +214,7 @@ fun PersonalGrowthScreen(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao
                                 }
                             }
                         }
-                        OutlinedTextField(targetDate, { targetDate = it.take(20) }, label = { Text("Target date (optional, e.g. 30 Jun 2027)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        OutlinedTextField(targetDate, { targetDate = it.take(40) }, label = { Text("Target date (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                         Button(
                             onClick = {
                                 val now = System.currentTimeMillis()
@@ -135,6 +230,14 @@ fun PersonalGrowthScreen(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao
                 }
             }
         }
+        item {
+            Text("YOUR GOALS", color = GrowthPurple, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("Active", "Completed", "All").forEach { filter ->
+                    FilterChip(selected = selectedFilter == filter, onClick = { selectedFilter = filter }, label = { Text(filter) })
+                }
+            }
+        }
         if (goals.isEmpty()) {
             item {
                 Surface(color = Color.White, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
@@ -144,8 +247,12 @@ fun PersonalGrowthScreen(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao
                     }
                 }
             }
+        } else if (visibleGoals.isEmpty()) {
+            item {
+                Text(if (selectedFilter == "Active") "No active goals right now. You can create a new one whenever you are ready." else "No completed goals yet. Progress happens at your own pace.", color = Color.Gray, fontSize = 13.sp)
+            }
         }
-        items(goals, key = { it.id }) { goal ->
+        items(visibleGoals, key = { it.id }) { goal ->
             var sliderValue by remember(goal.id, goal.progressPercent) { mutableFloatStateOf(goal.progressPercent.toFloat()) }
             Surface(color = Color.White, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -163,7 +270,10 @@ fun PersonalGrowthScreen(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao
                             scope.launch { dao.update(goal.copy(progressPercent = sliderValue.toInt(), updatedAtEpochMillis = System.currentTimeMillis())) }
                         }) { Text("Save progress") }
                     }
-                    TextButton(onClick = { scope.launch { dao.delete(goal) } }, modifier = Modifier.align(androidx.compose.ui.Alignment.End)) { Text("Delete goal", color = Color(0xFFB44B5A)) }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = { editingGoal = goal }) { Text("Edit goal") }
+                        TextButton(onClick = { scope.launch { dao.delete(goal) } }) { Text("Delete", color = Color(0xFFB44B5A)) }
+                    }
                 }
             }
         }
