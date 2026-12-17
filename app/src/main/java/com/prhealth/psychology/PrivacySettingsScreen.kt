@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -31,6 +32,12 @@ fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: () -> Unit, o
             }
         }.getOrDefault(emptyList())
     }
+    val context = LocalContext.current
+    val reminderPrefs = remember(context) { context.getSharedPreferences("aneuro_backup_reminders", android.content.Context.MODE_PRIVATE) }
+    var weeklyReminderEnabled by remember { mutableStateOf(reminderPrefs.getBoolean("weekly_enabled", false)) }
+    val lastSuccessfulBackup = backupEvents.filter { it.first == "Backup created" }.maxOfOrNull { it.third }
+    val backupReminderDue = weeklyReminderEnabled && (lastSuccessfulBackup == null || System.currentTimeMillis() - lastSuccessfulBackup >= 7L * 24 * 60 * 60 * 1000)
+
 
     Column(
         Modifier.fillMaxSize().background(Color(0xFFFAF9FC)).padding(20.dp),
@@ -64,6 +71,33 @@ fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: () -> Unit, o
                 Text("Validation checks the backup format, version, required data groups and record structure. It does not restore or modify your data. It is a structural check, not a guarantee that every record will work in every future app version.", color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
                 if (backupStatus.isNotBlank()) {
                     Text(backupStatus, color = if (backupStatus.contains("failed", true)) Color(0xFFB3261E) else PrivacyPurple, fontSize = 12.sp, lineHeight = 17.sp)
+                }
+            }
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = if (backupReminderDue) PrivacyLavender else Color.White), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Weekly backup reminder", color = PrivacyInk, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("Remind me to create a backup", color = PrivacyInk, fontSize = 13.sp)
+                        Text("A reminder appears here when you open Privacy & settings and a week has passed since your last recorded successful backup.", color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
+                    }
+                    Switch(checked = weeklyReminderEnabled, onCheckedChange = { enabled ->
+                        weeklyReminderEnabled = enabled
+                        reminderPrefs.edit().putBoolean("weekly_enabled", enabled).apply()
+                    })
+                }
+                if (weeklyReminderEnabled) {
+                    val backupDate = lastSuccessfulBackup?.let { java.text.DateFormat.getDateInstance().format(java.util.Date(it)) } ?: "No backup recorded yet"
+                    Text("Last successful backup: $backupDate", color = PrivacyInk, fontSize = 12.sp)
+                    if (backupReminderDue) {
+                        Text("It may be time to create a fresh backup. Your existing records have not been changed.", color = PrivacyPurple, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                        Button(onClick = onExportBackup, modifier = Modifier.fillMaxWidth()) { Text("Create backup now") }
+                    } else {
+                        Text("Your weekly backup reminder is enabled.", color = PrivacyPurple, fontSize = 12.sp)
+                    }
+                } else {
+                    Text("Off by default. This is an in-app reminder only: no notifications, alarms, network access or background tracking are used.", color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
                 }
             }
         }
