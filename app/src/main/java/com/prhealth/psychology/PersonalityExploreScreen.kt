@@ -76,6 +76,18 @@ fun PersonalityExploreScreen(dao: ReflectionSessionDao, ageGroup: String) {
         return
     }
 
+    var selectedActivity by remember { mutableStateOf<SelfDiscoveryActivity?>(null) }
+
+    if (selectedActivity != null) {
+        SelfDiscoveryActivityScreen(
+            activity = selectedActivity!!,
+            dao = dao,
+            ageGroup = ageGroup,
+            onBack = { selectedActivity = null }
+        )
+        return
+    }
+
     if (showResult) {
         ReflectionResultScreen(
             summary = latestSummary,
@@ -260,5 +272,126 @@ private fun ReflectionResultScreen(summary: String, onDone: () -> Unit) {
         )
         Spacer(Modifier.height(20.dp))
         Button(onClick = onDone, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("Back to self-discovery") }
+    }
+}
+
+
+private data class SelfDiscoveryActivity(
+    val id: String,
+    val title: String,
+    val description: String,
+    val prompts: List<String>
+)
+
+private val SelfDiscoveryActivities = listOf(
+    SelfDiscoveryActivity(
+        "self-discovery-strengths-v1", "Strengths explorer",
+        "Notice abilities and qualities you may draw on in everyday life.",
+        listOf(
+            "I can name something I do well, even if it feels ordinary.",
+            "I can recall a time I helped someone or made a useful contribution.",
+            "I keep trying when a task matters to me.",
+            "I can adapt when my first approach does not work.",
+            "I make use of feedback that helps me improve.",
+            "I can recognise progress without needing everything to be perfect."
+        )
+    ),
+    SelfDiscoveryActivity(
+        "self-discovery-values-v1", "Personal values",
+        "Reflect on the principles that guide your choices and priorities.",
+        listOf(
+            "I can identify what matters most to me at this stage of life.",
+            "My daily choices often reflect the things I say are important.",
+            "I make time for people and relationships I value.",
+            "I can notice when a commitment no longer fits my priorities.",
+            "I consider fairness and kindness when making difficult choices.",
+            "I can name one small way to live closer to my values this week."
+        )
+    ),
+    SelfDiscoveryActivity(
+        "self-discovery-confidence-v1", "Confidence & self-esteem",
+        "Explore self-talk, self-respect and confidence in taking manageable steps.",
+        listOf(
+            "I can try something new even when I feel uncertain.",
+            "I can acknowledge a mistake without defining myself by it.",
+            "I can accept a compliment without immediately dismissing it.",
+            "I can express a preference or need respectfully.",
+            "I treat my own needs as worthy of consideration.",
+            "I can identify a small step that would help me trust myself more."
+        )
+    )
+)
+
+@Composable
+private fun SelfDiscoveryActivityScreen(
+    activity: SelfDiscoveryActivity,
+    dao: ReflectionSessionDao,
+    ageGroup: String,
+    onBack: () -> Unit
+) {
+    val sessions by dao.observeAll().collectAsState(initial = emptyList())
+    val scope = rememberCoroutineScope()
+    var answers by remember(activity.id) { mutableStateOf(activity.prompts.indices.associateWith { 0 }) }
+    var saved by remember { mutableStateOf(false) }
+    val count = answers.values.count { it in 1..5 }
+    if (saved) {
+        Column(Modifier.fillMaxSize().background(Color(0xFFFAF9FC)).padding(24.dp), verticalArrangement = Arrangement.Center) {
+            Text("Reflection saved", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = ReflectionInk)
+            Text("Your responses are saved locally. You can revisit or delete this reflection in Reflection History.", color = Color.Gray, lineHeight = 21.sp)
+            Spacer(Modifier.height(18.dp))
+            Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Back to self-discovery") }
+        }
+        return
+    }
+    LazyColumn(Modifier.fillMaxSize().background(Color(0xFFFAF9FC)), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Text(activity.title, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = ReflectionInk)
+            Text("$count of 6 answered · There are no right or wrong answers.", color = Color.Gray, fontSize = 12.sp)
+            LinearProgressIndicator(progress = count / 6f, modifier = Modifier.fillMaxWidth(), color = ReflectionPurple)
+        }
+        items(activity.prompts.size) { index ->
+            Surface(color = Color.White, shape = RoundedCornerShape(17.dp)) {
+                Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("REFLECTION ${index + 1}", color = ReflectionPurple, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                    Text(activity.prompts[index], color = ReflectionInk, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp)
+                    ReflectionScale.forEachIndexed { option, label ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected = answers[index] == option + 1, onClick = { answers = answers + (index to option + 1) })
+                            Text(label, color = ReflectionInk, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Text("This is a personal reflection exercise, not a psychological test, clinical assessment, diagnosis or measure of self-worth.", color = Color.Gray, fontSize = 12.sp, lineHeight = 18.sp)
+            Button(
+                onClick = {
+                    val summary = activity.prompts.mapIndexed { index, prompt ->
+                        "${index + 1}. $prompt — ${ReflectionScale[(answers[index] ?: 1) - 1]}"
+                    }.joinToString("\\n")
+                    val responses = answers.toSortedMap().entries.joinToString(";") { "item_${it.key + 1}:${it.value}" }
+                    scope.launch {
+                        dao.insert(ReflectionSessionEntity(
+                            activityId = activity.id,
+                            responses = responses,
+                            reflectionSummary = summary,
+                            ageGroupAtCompletion = ageGroup,
+                            completedAtEpochMillis = System.currentTimeMillis(),
+                            contentVersion = "1.0",
+                            acknowledgementAtEpochMillis = 0L
+                        ))
+                        saved = true
+                    }
+                },
+                enabled = count == 6,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Save reflection") }
+            TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
+        }
+        item {
+            val previous = sessions.filter { it.activityId == activity.id }
+            if (previous.isNotEmpty()) Text("${previous.size} previous reflection(s) saved", color = Color.Gray, fontSize = 11.sp)
+        }
     }
 }
