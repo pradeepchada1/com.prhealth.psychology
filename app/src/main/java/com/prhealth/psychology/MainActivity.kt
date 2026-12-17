@@ -271,7 +271,7 @@ private fun ManoviraApp(
                 pendingValidationPassword = password
                 backupStatus = ""
                 validateLauncher.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
-            }, backupStatus = backupStatus, backupHistoryJson = backupHistoryJson, onSectionChange = { exploreSection = it })
+            }, backupStatus = backupStatus, backupHistoryJson = backupHistoryJson, currentLanguage = setup?.language.orEmpty(), onLanguageChange = { selected -> scope.launch { context.manoviraStore.edit { it[KEY_LANGUAGE] = selected } } }, onSectionChange = { exploreSection = it })
             3 -> LearningLibraryScreen(padding)
             else -> SleepWellbeingScreen(sleepDao)
         }
