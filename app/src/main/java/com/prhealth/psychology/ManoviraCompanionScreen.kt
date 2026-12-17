@@ -59,7 +59,9 @@ fun ManoviraCompanionScreen(journalDao: JournalEntryDao, ageGroup: String) {
     var response by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
     var isSaving by remember { mutableStateOf(false) }
+    var isDeleting by remember { mutableStateOf(false) }
     var editingEntry by remember { mutableStateOf<JournalEntryEntity?>(null) }
+    var isUpdating by remember { mutableStateOf(false) }
     var deletingEntry by remember { mutableStateOf<JournalEntryEntity?>(null) }
     var editBody by remember { mutableStateOf("") }
     var historyQuery by remember { mutableStateOf("") }
@@ -290,18 +292,21 @@ fun ManoviraCompanionScreen(journalDao: JournalEntryDao, ageGroup: String) {
             confirmButton = {
                 TextButton(
                     onClick = {
+                        isDeleting = true
                         scope.launch {
                             try {
                                 journalDao.deleteById(entry.id)
                                 status = "Reflection deleted from this device."
+                                deletingEntry = null
                             } catch (_: Exception) {
                                 status = "Could not delete this reflection. Please try again."
                             } finally {
-                                deletingEntry = null
+                                isDeleting = false
                             }
                         }
-                    }
-                ) { Text("Delete") }
+                    },
+                    enabled = !isDeleting
+                ) { Text(if (isDeleting) "Deleting…" else "Delete") }
             },
             dismissButton = {
                 TextButton(onClick = { deletingEntry = null }) { Text("Cancel") }
@@ -327,14 +332,21 @@ fun ManoviraCompanionScreen(journalDao: JournalEntryDao, ageGroup: String) {
             confirmButton = {
                 TextButton(
                     onClick = {
+                        isUpdating = true
                         scope.launch {
-                            journalDao.update(entry.copy(body = editBody, updatedAtEpochMillis = System.currentTimeMillis()))
-                            editingEntry = null
-                            status = "Your reflection was updated on this device."
+                            try {
+                                journalDao.update(entry.copy(body = editBody, updatedAtEpochMillis = System.currentTimeMillis()))
+                                editingEntry = null
+                                status = "Your reflection was updated on this device."
+                            } catch (_: Exception) {
+                                status = "Could not update this reflection. Please try again."
+                            } finally {
+                                isUpdating = false
+                            }
                         }
                     },
-                    enabled = editBody.isNotBlank()
-                ) { Text("Save changes") }
+                    enabled = editBody.isNotBlank() && !isUpdating
+                ) { Text(if (isUpdating) "Saving…" else "Save changes") }
             },
             dismissButton = {
                 TextButton(onClick = { editingEntry = null }) { Text("Cancel") }
