@@ -1,8 +1,8 @@
-# MANOVIRA Assessment Governance
+# A-Neuro Assessment Governance
 
 ## Purpose
 
-This document defines the safety, evidence, licensing and release controls for structured psychological assessment content in MANOVIRA. The current Guided Assessments are original self-reflection activities only. They are not standardised instruments, do not generate psychometric scores and must not be described as diagnostic or clinically validated.
+This document defines the safety, evidence, licensing and release controls for structured psychological assessment content in A-Neuro. The current Guided Assessments are original self-reflection activities only. They are not standardised instruments, do not generate psychometric scores and must not be described as diagnostic or clinically validated.
 
 ## Assessment content classes
 
@@ -61,7 +61,7 @@ An instrument is not production-eligible merely because it is present in source 
 - Do not generate risk classifications, clinical cut-offs or treatment decisions from informal reflections.
 - Do not compare users, rank them, or imply population norms without suitable evidence and permission.
 - Keep observations descriptive, proportionate and traceable to the user's responses.
-- Provide a route to human support when content may be upsetting; do not claim that MANOVIRA monitors emergencies or can intervene.
+- Provide a route to human support when content may be upsetting; do not claim that A-Neuro monitors emergencies or can intervene.
 - If a future instrument includes safety-related questions, it requires a separate clinical and safeguarding protocol before implementation.
 
 ## Privacy and data handling
@@ -88,7 +88,7 @@ A future validated instrument may be enabled only when all applicable items are 
 - [ ] User-facing wording explains limitations and when to seek professional support.
 - [ ] Exact approved content version is locked and recorded.
 
-## Current MANOVIRA release status
+## Current A-Neuro release status
 
 - The three Guided Assessments (Values & priorities, Personal strengths, Coping preferences) are original reflection activities.
 - They use five response choices per prompt and optional notes.
