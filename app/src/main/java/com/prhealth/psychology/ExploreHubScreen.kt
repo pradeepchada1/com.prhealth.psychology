@@ -52,7 +52,7 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, journalDao: JournalEntryDao, age
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            listOf("Guided assessments", "Reflection history", "Self-discovery", "Emotional intelligence", "Thinking patterns", "Stress & mindfulness", "Personal growth", "Weekly report", "My insights", "Support & safety", "A-Neuro Companion", "Privacy & settings").forEach { item ->
+            listOf("Guided assessments", "Reflection history", "Self-discovery", "Emotional intelligence", "Emotion patterns", "Thinking patterns", "Stress & mindfulness", "Personal growth", "Weekly report", "My insights", "Support & safety", "A-Neuro Companion", "Privacy & settings").forEach { item ->
                 FilterChip(
                     selected = section == item,
                     onClick = { section = item },
@@ -71,6 +71,7 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, journalDao: JournalEntryDao, age
             "Privacy & settings" -> PrivacySettingsScreen(onDeleteAll, onExportBackup, onImportBackup, backupStatus)
             "Self-discovery" -> PersonalityExploreScreen(dao, ageGroup)
             "Stress & mindfulness" -> StressMindfulnessScreen(ageGroup, stressCheckInDao)
+            "Emotion patterns" -> EmotionPatternsDashboard(moodDao)
             "Emotional intelligence" -> TopicReflectionScreen(
                 dao = dao,
                 ageGroup = ageGroup,
@@ -213,3 +214,113 @@ private fun TopicReflectionScreen(
         }
     }
 }
+
+
+@Composable
+private fun EmotionPatternsDashboard(moodDao: com.prhealth.psychology.data.local.MoodEntryDao) {
+    val entries by moodDao.observeAll().collectAsState(initial = emptyList())
+    var range by remember { mutableIntStateOf(30) }
+    val now = System.currentTimeMillis()
+    val cutoff = now - range.toLong() * 24L * 60L * 60L * 1000L
+    val recent = entries.filter { it.createdAtEpochMillis in cutoff..now }
+    val emotionCounts = recent.flatMap { it.emotions.split("|").map(String::trim).filter(String::isNotBlank) }
+        .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(6)
+    val triggerCounts = recent.flatMap { it.triggers.split("|").map(String::trim).filter(String::isNotBlank) }
+        .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(6)
+    val days = (6 downTo 0).map { offset ->
+        val day = java.time.LocalDate.now().minusDays(offset.toLong())
+        val count = recent.count {
+            java.time.Instant.ofEpochMilli(it.createdAtEpochMillis).atZone(java.time.ZoneId.systemDefault()).toLocalDate() == day
+        }
+        day to count
+    }
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            Text("Your emotional patterns", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = ExploreInk)
+            Text("A gentle overview of the emotions and possible influences you have chosen to record.", color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
+        }
+        item {
+            Surface(color = ExploreMist, shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("TIME PERIOD", color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(7, 30, 90).forEach { days ->
+                            FilterChip(selected = range == days, onClick = { range = days }, label = { Text("$days days") })
+                        }
+                    }
+                    Text("${recent.size} mood check-ins in this period", color = ExploreInk, fontSize = 12.sp)
+                }
+            }
+        }
+        item {
+            Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text("EMOTIONS YOU RECORDED MOST", color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    if (emotionCounts.isEmpty()) Text("No emotion tags recorded in this period yet.", color = Color.Gray, fontSize = 13.sp)
+                    emotionCounts.forEach { item ->
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(item.key, color = ExploreInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                Text("${item.value}", color = ExplorePurple, fontSize = 12.sp)
+                            }
+                            LinearProgressIndicator(
+                                progress = { (item.value.toFloat() / (emotionCounts.first().value.coerceAtLeast(1))).coerceIn(0f, 1f) },
+                                modifier = Modifier.fillMaxWidth(),
+                                color = ExplorePurple
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text("POSSIBLE INFLUENCES YOU NOTED", color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    if (triggerCounts.isEmpty()) Text("No possible influences recorded in this period yet.", color = Color.Gray, fontSize = 13.sp)
+                    triggerCounts.forEach { item ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(item.key, color = ExploreInk, fontSize = 13.sp)
+                            Text("${item.value} check-ins", color = ExplorePurple, fontSize = 11.sp)
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("YOUR LAST SEVEN DAYS", color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    days.forEach { (date, count) ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Text(date.format(java.time.format.DateTimeFormatter.ofPattern("EEE")), color = ExploreInk, fontSize = 12.sp, modifier = Modifier.width(42.dp))
+                            LinearProgressIndicator(
+                                progress = { (count / 5f).coerceIn(0f, 1f) },
+                                modifier = Modifier.weight(1f).height(7.dp),
+                                color = ExploreTeal
+                            )
+                            Text("$count", color = ExploreInk, fontSize = 11.sp, modifier = Modifier.width(24.dp))
+                        }
+                    }
+                    Text("Bars show the number of check-ins per day (scaled to five); they do not represent emotional intensity.", color = Color.Gray, fontSize = 10.sp)
+                }
+            }
+        }
+        item {
+            Surface(color = ExploreMist, shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("A MOMENT TO REFLECT", color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("When this emotion or influence appears, what do you notice in your thoughts, body or surroundings? What small, supportive response might help?", color = ExploreInk, fontSize = 13.sp, lineHeight = 19.sp)
+                    Text("These summaries count only the tags you chose to save. They do not identify causes, measure emotional intelligence or provide a diagnosis.", color = Color.Gray, fontSize = 10.sp, lineHeight = 15.sp)
+                }
+            }
+        }
+        item { Spacer(Modifier.height(12.dp)) }
+    }
+}
+
+private val ExploreTeal = Color(0xFF168F88)
