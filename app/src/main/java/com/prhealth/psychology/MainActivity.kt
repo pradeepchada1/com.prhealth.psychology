@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.SelfImprovement
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -53,11 +54,14 @@ private data class UserSetup(
     val guardianAcknowledged: Boolean = false
 )
 
-private val BrandPurple = Color(0xFF7052A3)
-private val Lavender = Color(0xFFEDE7F6)
-private val GrowthTeal = Color(0xFF16A6A0)
-private val Ink = Color(0xFF17243B)
-private val Page = Color(0xFFFAF9FC)
+private val BrandPurple = Color(0xFF62439A)
+private val Lavender = Color(0xFFECE4F7)
+private val GrowthTeal = Color(0xFF168F88)
+private val Ink = Color(0xFF211A32)
+private val Page = Color(0xFFF7F4FA)
+private val PremiumNavy = Color(0xFF29213D)
+private fun uiText(language: String, english: String, telugu: String, hindi: String): String =
+    when (language) { "తెలుగు", "Telugu" -> telugu; "हिन्दी", "Hindi" -> hindi; else -> english }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -165,18 +169,18 @@ private fun ManoviraApp(
         containerColor = Page,
         bottomBar = {
             NavigationBar(containerColor = Color.White) {
-                NavigationBarItem(tab == 0, { tab = 0 }, icon = { Icon(Icons.Outlined.Insights, null) }, label = { Text("Home") })
-                NavigationBarItem(tab == 1, { tab = 1 }, icon = { Icon(Icons.Outlined.FavoriteBorder, null) }, label = { Text("Mood") })
-                NavigationBarItem(tab == 2, { tab = 2 }, icon = { Icon(Icons.Outlined.SelfImprovement, null) }, label = { Text("Explore") })
-                NavigationBarItem(tab == 3, { tab = 3 }, icon = { Icon(Icons.Outlined.MenuBook, null) }, label = { Text("Learn") })
-                NavigationBarItem(tab == 4, { tab = 4 }, icon = { Icon(Icons.Outlined.FavoriteBorder, null) }, label = { Text("Sleep") })
+                NavigationBarItem(tab == 0, { tab = 0 }, icon = { Icon(Icons.Outlined.Insights, null) }, label = { Text(uiText(setup?.language.orEmpty(), "Home", "హోమ్", "होम")) })
+                NavigationBarItem(tab == 1, { tab = 1 }, icon = { Icon(Icons.Outlined.FavoriteBorder, null) }, label = { Text(uiText(setup?.language.orEmpty(), "Mood", "భావం", "मूड")) })
+                NavigationBarItem(tab == 2, { tab = 2 }, icon = { Icon(Icons.Outlined.SelfImprovement, null) }, label = { Text(uiText(setup?.language.orEmpty(), "Explore", "అన్వేషణ", "खोज")) })
+                NavigationBarItem(tab == 3, { tab = 3 }, icon = { Icon(Icons.Outlined.MenuBook, null) }, label = { Text(uiText(setup?.language.orEmpty(), "Learn", "నేర్చుకోండి", "सीखें")) })
+                NavigationBarItem(tab == 4, { tab = 4 }, icon = { Icon(Icons.Outlined.FavoriteBorder, null) }, label = { Text(uiText(setup?.language.orEmpty(), "Sleep", "నిద్ర", "नींद")) })
             }
         }
     ) { padding ->
         when (tab) {
-            0 -> HomeScreen(padding, setup?.displayName.orEmpty(), setup?.ageGroup.orEmpty(), setup?.language.orEmpty(), moodDao, sleepDao, growthGoalDao, stressCheckInDao)
+            0 -> HomeScreen(padding, setup?.displayName.orEmpty(), setup?.ageGroup.orEmpty(), setup?.language.orEmpty(), moodDao, sleepDao, growthGoalDao, stressCheckInDao, onMood = { tab = 1 }, onSelfDiscovery = { tab = 2 }, onEmotionalWellbeing = { tab = 2 }, onLibrary = { tab = 3 })
             1 -> MoodJournalScreen(moodDao, journalDao)
-            2 -> ExploreHubScreen(reflectionDao, journalDao, setup?.ageGroup.orEmpty(), growthGoalDao, stressCheckInDao, moodDao, sleepDao, onDeleteAll = {
+            2 -> ExploreHubScreen(reflectionDao, journalDao, setup?.ageGroup.orEmpty(), growthGoalDao, stressCheckInDao, moodDao, sleepDao, initialSection = "Self-discovery", onDeleteAll = {
                 scope.launch {
                     moodDao.deleteAll()
                     journalDao.deleteAll()
@@ -221,7 +225,7 @@ private fun OnboardingScreen(
             Image(
                 painter = painterResource(id = R.drawable.aneuro_logo),
                 contentDescription = "A-Neuro neural bulb logo",
-                modifier = Modifier.size(48.dp)
+                modifier = Modifier.size(48.dp).clip(CircleShape).background(PremiumNavy)
             )
             Column(Modifier.padding(start = 12.dp)) {
                 Text("A-Neuro", color = BrandPurple, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
@@ -332,7 +336,9 @@ private fun HomeScreen(
     moodDao: com.prhealth.psychology.data.local.MoodEntryDao,
     sleepDao: com.prhealth.psychology.data.local.SleepLogDao,
     growthGoalDao: com.prhealth.psychology.data.local.GrowthGoalDao,
-    stressDao: com.prhealth.psychology.data.local.StressCheckInDao
+    stressDao: com.prhealth.psychology.data.local.StressCheckInDao,
+    onMood: () -> Unit, onSelfDiscovery: () -> Unit,
+    onEmotionalWellbeing: () -> Unit, onLibrary: () -> Unit
 ) {
     val moodEntries by moodDao.observeAll().collectAsState(initial = emptyList())
     val sleepEntries by sleepDao.observeAll().collectAsState(initial = emptyList())
@@ -365,7 +371,7 @@ private fun HomeScreen(
                 Image(
                     painter = painterResource(id = R.drawable.aneuro_logo),
                     contentDescription = "A-Neuro neural bulb logo",
-                    modifier = Modifier.size(48.dp)
+                    modifier = Modifier.size(48.dp).clip(CircleShape).background(PremiumNavy)
                 )
                 Column(Modifier.padding(start = 12.dp)) {
                     Text("A-Neuro", color = BrandPurple, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
@@ -385,14 +391,14 @@ private fun HomeScreen(
             )
         }
         item {
-            Column(Modifier.fillMaxWidth().background(Lavender, RoundedCornerShape(24.dp)).padding(22.dp)) {
-                Text(if (displayName.isBlank()) "Welcome to your space" else "Welcome, $displayName", color = BrandPurple, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Column(Modifier.fillMaxWidth().background(PremiumNavy, RoundedCornerShape(24.dp)).padding(22.dp)) {
+                Text(if (displayName.isBlank()) uiText(language, "Welcome to your space", "మీ స్వంత స్థలానికి స్వాగతం", "आपकी अपनी जगह में स्वागत है") else uiText(language, "Welcome, $displayName", "స్వాగతం, $displayName", "स्वागत है, $displayName"), color = Color(0xFFD7C4F4), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(6.dp))
-                Text("Psychological Wellness Tracker", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold, lineHeight = 29.sp)
+                Text(uiText(language, "Psychological Wellness Tracker", "మానసిక శ్రేయస్సు ట్రాకర్", "मनोवैज्ञानिक स्वास्थ्य ट्रैकर"), color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold, lineHeight = 29.sp)
                 Spacer(Modifier.height(8.dp))
-                Text("A private space for reflection, awareness and personal growth.", color = Ink.copy(alpha = .78f))
+                Text(uiText(language, "A private space for reflection, awareness and personal growth.", "ఆత్మపరిశీలన, అవగాహన మరియు వ్యక్తిగత అభివృద్ధి కోసం మీ వ్యక్తిగత స్థలం.", "आत्मचिंतन, जागरूकता और व्यक्तिगत विकास के लिए आपका निजी स्थान।"), color = Color.White.copy(alpha = .82f))
                 Spacer(Modifier.height(18.dp))
-                Text("YOUR JOURNEY STARTS HERE", color = BrandPurple, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Text(uiText(language, "YOUR JOURNEY STARTS HERE", "మీ ప్రయాణం ఇక్కడ ప్రారంభమవుతుంది", "आपकी यात्रा यहाँ से शुरू होती है"), color = Color(0xFFD7C4F4), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             }
         }
         if (ageGroup == "Under 13" || ageGroup == "13–17 years") {
@@ -402,7 +408,7 @@ private fun HomeScreen(
                 }
             }
         }
-        item { Text("Your weekly reflection", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Ink) }
+        item { Text(uiText(language, "Your weekly reflection", "మీ వారపు సమీక్ష", "आपकी साप्ताहिक समीक्षा"), fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Ink) }
         item {
             Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -434,12 +440,12 @@ private fun HomeScreen(
                 }
             }
         }
-        item { Text("Your daily space", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Ink) }
-        item { FeatureCard("Mood check-in", "Notice and record how you feel.", "A gentle daily reflection") }
-        item { FeatureCard("Self-discovery", "Explore your strengths and patterns.", "Learn about yourself") }
-        item { FeatureCard("Emotional wellbeing", "Try practical, guided exercises.", "Small steps, at your pace") }
-        item { FeatureCard("Psychology library", "Learn about thoughts, feelings and behaviour.", "Knowledge for everyday life") }
-        item { Text("Language: $language", color = Color.Gray, fontSize = 12.sp) }
+        item { Text(uiText(language, "Your daily space", "మీ రోజువారీ స్థలం", "आपका दैनिक स्थान"), fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Ink) }
+        item { FeatureCard(uiText(language, "Mood check-in", "మూడ్ చెక్-ఇన్", "मूड चेक-इन"), uiText(language, "Notice and record how you feel.", "మీ భావాలను గమనించి నమోదు చేయండి.", "आप कैसा महसूस कर रहे हैं, इसे पहचानें और दर्ज करें।"), uiText(language, "A gentle daily reflection", "రోజువారీ ఆత్మపరిశీలన", "एक सरल दैनिक आत्मचिंतन"), onMood) }
+        item { FeatureCard(uiText(language, "Self-discovery", "ఆత్మ అన్వేషణ", "आत्म-खोज"), uiText(language, "Explore your strengths and patterns.", "మీ బలాలు మరియు అలవాట్లను తెలుసుకోండి.", "अपनी खूबियों और व्यवहार के पैटर्न जानें।"), uiText(language, "Learn about yourself", "మీ గురించి తెలుసుకోండి", "अपने बारे में जानें"), onSelfDiscovery) }
+        item { FeatureCard(uiText(language, "Emotional wellbeing", "భావోద్వేగ శ్రేయస్సు", "भावनात्मक स्वास्थ्य"), uiText(language, "Try practical, guided exercises.", "మార్గదర్శక వ్యాయామాలను ప్రయత్నించండి.", "निर्देशित अभ्यास आज़माएँ।"), uiText(language, "Small steps, at your pace", "మీ వేగంతో చిన్న అడుగులు", "अपनी गति से छोटे कदम"), onEmotionalWellbeing) }
+        item { FeatureCard(uiText(language, "Psychology library", "మనోవిజ్ఞాన గ్రంథాలయం", "मनोविज्ञान पुस्तकालय"), uiText(language, "Learn about thoughts, feelings and behaviour.", "ఆలోచనలు, భావాలు మరియు ప్రవర్తన గురించి తెలుసుకోండి.", "विचारों, भावनाओं और व्यवहार के बारे में जानें।"), uiText(language, "Knowledge for everyday life", "రోజువారీ జీవితానికి జ్ఞానం", "रोज़मर्रा के जीवन के लिए ज्ञान"), onLibrary) }
+        item { Text(uiText(language, "Language: $language", "భాష: $language", "भाषा: $language"), color = Color.Gray, fontSize = 12.sp) }
         item {
             Text(
                 "MANOVIRA supports education and self-reflection. It does not diagnose conditions or replace professional care.",
@@ -515,11 +521,12 @@ private fun PlaceholderScreen(padding: PaddingValues, title: String, description
 }
 
 @Composable
-private fun FeatureCard(title: String, description: String, footer: String) {
+private fun FeatureCard(title: String, description: String, footer: String, onClick: () -> Unit) {
     Card(
+        onClick = onClick,
         colors = CardDefaults.cardColors(containerColor = Color.White),
         shape = RoundedCornerShape(20.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(18.dp)) {
