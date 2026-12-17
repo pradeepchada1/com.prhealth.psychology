@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.sp
 import com.prhealth.psychology.data.local.ReflectionSessionDao
 import com.prhealth.psychology.data.local.SleepLogDao
 import com.prhealth.psychology.data.local.ReflectionSessionEntity
+import com.prhealth.psychology.data.local.JournalEntryDao
 import kotlinx.coroutines.launch
 
 private val ExploreInk = Color(0xFF17243B)
@@ -44,14 +45,14 @@ private val ThinkingPrompts = listOf(
 )
 
 @Composable
-fun ExploreHubScreen(dao: ReflectionSessionDao, ageGroup: String, growthGoalDao: com.prhealth.psychology.data.local.GrowthGoalDao, stressCheckInDao: com.prhealth.psychology.data.local.StressCheckInDao, moodDao: com.prhealth.psychology.data.local.MoodEntryDao, sleepDao: SleepLogDao, onDeleteAll: () -> Unit, onExportBackup: () -> Unit, onImportBackup: () -> Unit, backupStatus: String) {
+fun ExploreHubScreen(dao: ReflectionSessionDao, journalDao: JournalEntryDao, ageGroup: String, growthGoalDao: com.prhealth.psychology.data.local.GrowthGoalDao, stressCheckInDao: com.prhealth.psychology.data.local.StressCheckInDao, moodDao: com.prhealth.psychology.data.local.MoodEntryDao, sleepDao: SleepLogDao, onDeleteAll: () -> Unit, onExportBackup: () -> Unit, onImportBackup: () -> Unit, backupStatus: String) {
     var section by remember { mutableStateOf("Self-discovery") }
     Column(Modifier.fillMaxSize().background(Color(0xFFFAF9FC))) {
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            listOf("Guided assessments", "Reflection history", "Self-discovery", "Emotional intelligence", "Thinking patterns", "Stress & mindfulness", "Personal growth", "Weekly report", "My insights", "Support & safety", "Privacy & settings").forEach { item ->
+            listOf("Guided assessments", "Reflection history", "Self-discovery", "Emotional intelligence", "Thinking patterns", "Stress & mindfulness", "Personal growth", "Weekly report", "My insights", "Support & safety", "MANOVIRA Companion", "Privacy & settings").forEach { item ->
                 FilterChip(
                     selected = section == item,
                     onClick = { section = item },
@@ -66,6 +67,7 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, ageGroup: String, growthGoalDao:
             "Weekly report" -> WeeklyGrowthReportScreen(ageGroup, moodDao, stressCheckInDao, sleepDao, dao, growthGoalDao)
             "My insights" -> PersonalInsightsScreen(ageGroup, moodDao, stressCheckInDao)
             "Support & safety" -> SafetySupportScreen()
+            "MANOVIRA Companion" -> ManoviraCompanionScreen(journalDao, ageGroup)
             "Privacy & settings" -> PrivacySettingsScreen(onDeleteAll, onExportBackup, onImportBackup, backupStatus)
             "Self-discovery" -> PersonalityExploreScreen(dao, ageGroup)
             "Stress & mindfulness" -> StressMindfulnessScreen(ageGroup, stressCheckInDao)
