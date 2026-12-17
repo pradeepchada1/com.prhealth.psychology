@@ -1,0 +1,167 @@
+package com.prhealth.psychology
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.prhealth.psychology.data.local.JournalEntryDao
+import com.prhealth.psychology.data.local.JournalEntryEntity
+import kotlinx.coroutines.launch
+
+private val CompanionInk = Color(0xFF17243B)
+private val CompanionPurple = Color(0xFF7052A3)
+private val CompanionMist = Color(0xFFEDE7F6)
+
+private data class CompanionTheme(val name: String, val description: String, val prompts: List<String>)
+
+private val CompanionThemes = listOf(
+    CompanionTheme("Daily check-in", "Pause and notice what is present for you today.", listOf(
+        "What is taking up most of your attention today?",
+        "What is one thing that felt manageable today?",
+        "What would make the rest of today feel a little more supportive?"
+    )),
+    CompanionTheme("Self-kindness", "Make room for a more understanding inner voice.", listOf(
+        "What would you say to a friend facing the same situation?",
+        "What effort can you acknowledge, even if the result was not what you hoped?",
+        "What is one kind and realistic thing you can do for yourself today?"
+    )),
+    CompanionTheme("Relationships", "Reflect on connection, boundaries and understanding.", listOf(
+        "Which conversation would you like to approach with more curiosity?",
+        "What helps you feel heard and respected in a relationship?",
+        "Is there a boundary or need you would like to express clearly?"
+    )),
+    CompanionTheme("Personal growth", "Turn a meaningful intention into a small next step.", listOf(
+        "What is something you would like to learn about yourself?",
+        "Which small action would move one of your goals forward?",
+        "What did a recent challenge teach you about what matters to you?"
+    )),
+    CompanionTheme("Grounding", "Bring your attention gently back to the present moment.", listOf(
+        "Name three things you can see, two things you can feel and one sound you can hear.",
+        "What is one thing in this moment that feels steady or familiar?",
+        "What can you set aside for now, even temporarily?"
+    ))
+)
+
+@Composable
+fun ManoviraCompanionScreen(journalDao: JournalEntryDao, ageGroup: String) {
+    val entries by journalDao.observeAll().collectAsState(initial = emptyList())
+    val scope = rememberCoroutineScope()
+    var themeName by remember { mutableStateOf(CompanionThemes.first().name) }
+    var promptIndex by remember { mutableIntStateOf(0) }
+    var response by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("") }
+    val theme = CompanionThemes.first { it.name == themeName }
+    val prompt = theme.prompts[promptIndex % theme.prompts.size]
+
+    if (ageGroup != "18 years or older") {
+        Column(
+            Modifier.fillMaxSize().background(Color(0xFFFAF9FC)).padding(24.dp),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text("Companion activities are not enabled for this age group", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = CompanionInk)
+            Spacer(Modifier.height(10.dp))
+            Text("This guided reflection space is currently available only to adults. Youth-specific content requires separate age-appropriate design, safeguarding and specialist review.", color = Color.Gray, lineHeight = 21.sp)
+        }
+        return
+    }
+
+    LazyColumn(
+        Modifier.fillMaxSize().background(Color(0xFFFAF9FC)),
+        contentPadding = PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            Text("MANOVIRA Companion", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = CompanionInk)
+            Text("A quiet space to pause, reflect and choose a small next step.", color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
+        }
+        item {
+            Surface(color = CompanionMist, shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Your space, your pace", color = CompanionPurple, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("This companion uses prepared reflection prompts. It does not generate clinical advice, diagnose, monitor you or replace a qualified professional. Your entries are saved locally on this device.", color = CompanionInk, fontSize = 12.sp, lineHeight = 18.sp)
+                }
+            }
+        }
+        item {
+            Text("What would you like to explore?", color = CompanionInk, fontWeight = FontWeight.SemiBold)
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                CompanionThemes.forEach { option ->
+                    FilterChip(
+                        selected = themeName == option.name,
+                        onClick = { themeName = option.name; promptIndex = 0; response = ""; status = "" },
+                        label = { Text(option.name) }
+                    )
+                }
+            }
+            Text(theme.description, color = Color.Gray, fontSize = 12.sp)
+        }
+        item {
+            Surface(color = Color.White, shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("A moment to reflect", color = CompanionPurple, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    Text(prompt, color = CompanionInk, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 24.sp)
+                    OutlinedTextField(
+                        value = response,
+                        onValueChange = { response = it.take(4000); status = "" },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 130.dp),
+                        placeholder = { Text("Write whatever feels useful. You can leave this blank and simply reflect.") },
+                        shape = RoundedCornerShape(14.dp)
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { promptIndex = (promptIndex + 1) % theme.prompts.size; response = ""; status = "" }, modifier = Modifier.weight(1f)) {
+                            Text("Another prompt")
+                        }
+                        Button(
+                            onClick = {
+                                val now = System.currentTimeMillis()
+                                scope.launch {
+                                    journalDao.insert(
+                                        JournalEntryEntity(
+                                            title = "Companion · ${theme.name}",
+                                            body = "${prompt}\n\n${response.trim()}",
+                                            entryType = "COMPANION",
+                                            createdAtEpochMillis = now,
+                                            updatedAtEpochMillis = now
+                                        )
+                                    )
+                                    response = ""
+                                    status = "Reflection saved on this device."
+                                }
+                            },
+                            enabled = response.isNotBlank(),
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Save reflection") }
+                    }
+                    if (status.isNotBlank()) Text(status, color = CompanionPurple, fontSize = 12.sp)
+                }
+            }
+        }
+        item { Text("Your saved companion reflections", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = CompanionInk) }
+        val saved = entries.filter { it.entryType == "COMPANION" }
+        if (saved.isEmpty()) {
+            item { Text("Your saved reflections will appear here. Nothing is shared or uploaded.", color = Color.Gray, fontSize = 12.sp) }
+        } else {
+            items(saved, key = { it.id }) { entry ->
+                Surface(color = Color.White, shape = RoundedCornerShape(16.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text(entry.title, color = CompanionInk, fontWeight = FontWeight.SemiBold)
+                        Text(java.text.DateFormat.getDateTimeInstance().format(java.util.Date(entry.updatedAtEpochMillis)), color = Color.Gray, fontSize = 10.sp)
+                        Text(entry.body, color = CompanionInk, fontSize = 12.sp, lineHeight = 18.sp)
+                        TextButton(onClick = { scope.launch { journalDao.deleteById(entry.id) } }) { Text("Delete") }
+                    }
+                }
+            }
+        }
+        item {
+            Text("If you feel unsafe or need urgent help, use Support & safety for appropriate support resources. This screen is not monitored for emergencies.", color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
+        }
+    }
+}
