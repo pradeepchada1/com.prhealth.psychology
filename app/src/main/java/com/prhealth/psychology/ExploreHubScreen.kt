@@ -244,6 +244,14 @@ private fun EmotionPatternsDashboard(moodDao: com.prhealth.psychology.data.local
         .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(6)
     val triggerCounts = recent.flatMap { it.triggers.split("|").map(String::trim).filter(String::isNotBlank) }
         .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(6)
+    // Co-occurrence means tags were selected in the same saved check-in; it does not imply causation.
+    val recordedTogether = recent.flatMap { entry ->
+        val emotions = entry.emotions.split("|").map(String::trim).filter(String::isNotBlank).distinct()
+        val influences = entry.triggers.split("|").map(String::trim).filter(String::isNotBlank).distinct()
+        emotions.flatMap { emotion -> influences.map { influence -> emotion to influence } }
+    }.groupingBy { it }.eachCount().entries
+        .sortedWith(compareByDescending<Map.Entry<Pair<String, String>, Int>> { it.value }.thenBy { it.key.first }.thenBy { it.key.second })
+        .take(5)
     val days = (6 downTo 0).map { offset ->
         val day = java.time.LocalDate.now().minusDays(offset.toLong())
         val count = recent.count {
@@ -305,6 +313,28 @@ private fun EmotionPatternsDashboard(moodDao: com.prhealth.psychology.data.local
                             Text("${item.value} check-ins", color = ExplorePurple, fontSize = 11.sp)
                         }
                     }
+                }
+            }
+        }
+        item {
+            Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text("TAGS YOU RECORDED TOGETHER", color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("These pairs appeared in the same mood check-in. They are patterns in your selections, not proof that one thing caused another.", color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
+                    if (recordedTogether.isEmpty()) {
+                        Text("When you record both an emotion and a possible influence in a check-in, their shared appearances will be summarised here.", color = Color.Gray, fontSize = 12.sp, lineHeight = 18.sp)
+                    } else {
+                        recordedTogether.forEach { pair ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(pair.key.first, color = ExploreInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    Text("with " + pair.key.second, color = Color.Gray, fontSize = 11.sp)
+                                }
+                                Text(pair.value.toString() + if (pair.value == 1) " check-in" else " check-ins", color = ExplorePurple, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                    Text("A useful question: what else was happening in those moments, and does the pattern feel meaningful to you?", color = ExploreInk, fontSize = 11.sp, lineHeight = 16.sp)
                 }
             }
         }
