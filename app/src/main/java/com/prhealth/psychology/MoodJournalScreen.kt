@@ -29,12 +29,12 @@ private val EmotionOptions = listOf("Calm", "Happy", "Anxious", "Sad", "Frustrat
 private val TriggerOptions = listOf("Work or study", "Relationships", "Health", "Money", "Family", "Sleep", "Uncertainty", "Something positive")
 
 @Composable
-fun MoodJournalScreen(moodDao: MoodEntryDao, journalDao: JournalEntryDao) {
+fun MoodJournalScreen(moodDao: MoodEntryDao, journalDao: JournalEntryDao, language: String = "English") {
     var section by remember { mutableStateOf("Mood") }
     Column(Modifier.fillMaxSize().background(Color(0xFFFAF9FC))) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
-            Text("Your reflections", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17243B))
-            Text("A private space to notice, understand and express.", color = Color.Gray, fontSize = 13.sp)
+            Text(uiText(language, "Your reflections", "మీ భావనలు", "आपके विचार"), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17243B))
+            Text(uiText(language, "A private space to notice, understand and express.", "గమనించడానికి, అర్థం చేసుకోవడానికి మరియు వ్యక్తపరచడానికి మీ వ్యక్తిగత స్థలం.", "महसूस करने, समझने और व्यक्त करने के लिए एक निजी जगह।"), color = Color.Gray, fontSize = 13.sp)
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Mood", "Journal").forEach { item ->
@@ -70,7 +70,7 @@ private fun MoodEntryContent(dao: MoodEntryDao) {
         item {
             Surface(color = Color.White, shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("How are you feeling today?", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17243B))
+                    Text(uiText(language, "How are you feeling today?", "ఈరోజు మీకు ఎలా అనిపిస్తోంది?", "आज आप कैसा महसूस कर रहे हैं?"), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17243B))
                     MoodOptions.forEach { option ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             RadioButton(selected = mood == option, onClick = { mood = option })
@@ -79,11 +79,11 @@ private fun MoodEntryContent(dao: MoodEntryDao) {
                     }
                     Text("How strong does this feeling feel?  ${intensity.toInt()}/5", fontWeight = FontWeight.SemiBold, color = Color(0xFF17243B))
                     Slider(value = intensity, onValueChange = { intensity = it }, valueRange = 1f..5f, steps = 3)
-                    Text("Emotions you notice", fontWeight = FontWeight.SemiBold, color = Color(0xFF17243B))
+                    Text(uiText(language, "Emotions you notice", "మీరు గమనించిన భావాలు", "आपने जो भावनाएँ महसूस कीं"), fontWeight = FontWeight.SemiBold, color = Color(0xFF17243B))
                     ChoiceChips(EmotionOptions, emotions) { value ->
                         emotions = if (value in emotions) emotions - value else emotions + value
                     }
-                    Text("Anything that may have influenced your mood?", fontWeight = FontWeight.SemiBold, color = Color(0xFF17243B))
+                    Text(uiText(language, "Anything that may have influenced your mood?", "మీ మానసిక స్థితిపై ప్రభావం చూపిన విషయం ఏదైనా ఉందా?", "क्या किसी बात ने आपके मूड को प्रभावित किया?"), fontWeight = FontWeight.SemiBold, color = Color(0xFF17243B))
                     ChoiceChips(TriggerOptions, triggers) { value ->
                         triggers = if (value in triggers) triggers - value else triggers + value
                     }
@@ -91,8 +91,8 @@ private fun MoodEntryContent(dao: MoodEntryDao) {
                         value = note,
                         onValueChange = { note = it.take(1000) },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Add a note (optional)") },
-                        placeholder = { Text("What would you like to remember about today?") },
+                        label = { Text(uiText(language, "Add a note (optional)", "గమనిక జోడించండి (ఐచ్ఛికం)", "नोट जोड़ें (वैकल्पिक)")) },
+                        placeholder = { Text(uiText(language, "What would you like to remember about today?", "ఈరోజు గురించి ఏమి గుర్తుంచుకోవాలనుకుంటున్నారు?", "आज के बारे में आप क्या याद रखना चाहेंगे?")) },
                         minLines = 2,
                         maxLines = 4,
                         shape = RoundedCornerShape(14.dp)
@@ -116,12 +116,12 @@ private fun MoodEntryContent(dao: MoodEntryDao) {
                         },
                         modifier = Modifier.fillMaxWidth().height(50.dp),
                         shape = RoundedCornerShape(14.dp)
-                    ) { Text("Save mood check-in") }
+                    ) { Text(uiText(language, "Save mood check-in", "భావ నమోదు సేవ్ చేయండి", "मूड चेक-इन सेव करें")) }
                     if (savedMessage.isNotBlank()) Text(savedMessage, color = Color(0xFF168477), fontSize = 12.sp)
                 }
             }
         }
-        item { Text("Recent check-ins", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17243B)) }
+        item { Text(uiText(language, "Recent check-ins", "ఇటీవలి నమోదులు", "हाल के चेक-इन"), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17243B)) }
         if (entries.isEmpty()) {
             item { EmptyMessage("No mood entries yet. Your check-ins will appear here.") }
         } else {
