@@ -6,14 +6,28 @@ import androidx.room.withTransaction
 import com.prhealth.psychology.data.local.*
 import org.json.JSONArray
 import org.json.JSONObject
+import android.util.Base64
+import java.security.SecureRandom
+import javax.crypto.Cipher
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.PBEKeySpec
+import javax.crypto.spec.SecretKeySpec
 
 object LocalBackupManager {
     private const val FORMAT = "MANOVIRA_LOCAL_BACKUP"
+    private const val ENCRYPTED_FORMAT = "MANOVIRA_ENCRYPTED_BACKUP"
+    private const val ENCRYPTION_VERSION = 1
+    private const val KDF_ITERATIONS = 210_000
+    private const val MIN_PASSWORD_LENGTH = 8
+    private const val KDF_NAME = "PBKDF2WithHmacSHA256"
+    private const val CIPHER_NAME = "AES/GCM/NoPadding"
     private const val VERSION = 2
     private const val MAX_FILE_CHARS = 20 * 1024 * 1024
     private const val MAX_ROWS_PER_TABLE = 10000
 
-    suspend fun exportTo(context: Context, database: ManoviraDatabase, uri: Uri) {
+    suspend fun exportTo(context: Context, database: ManoviraDatabase, uri: Uri, password: String) {
+        require(password.length >= MIN_PASSWORD_LENGTH) { "Use a backup password with at least 8 characters." }
         val root = JSONObject().apply {
             put("format", FORMAT)
             put("schemaVersion", VERSION)
@@ -69,9 +83,70 @@ object LocalBackupManager {
                 put("aneuro_learning_progress", sharedPreferencesToJson(context, "aneuro_learning_progress"))
             })
         }
+        val encrypted = encryptBackup(root, password)
         val output = context.contentResolver.openOutputStream(uri, "w")
             ?: error("Could not open the selected backup destination.")
-        output.bufferedWriter(Charsets.UTF_8).use { it.write(root.toString(2)) }
+        output.bufferedWriter(Charsets.UTF_8).use { it.write(encrypted.toString(2)) }
+    }
+
+    private fun deriveKey(password: String, salt: ByteArray, iterations: Int): ByteArray {
+        val spec = PBEKeySpec(password.toCharArray(), salt, iterations, 256)
+        return try {
+            SecretKeyFactory.getInstance(KDF_NAME).generateSecret(spec).encoded
+        } finally {
+            spec.clearPassword()
+        }
+    }
+
+    private fun encryptBackup(root: JSONObject, password: String): JSONObject {
+        val random = SecureRandom()
+        val salt = ByteArray(16).also(random::nextBytes)
+        val iv = ByteArray(12).also(random::nextBytes)
+        val aad = "$ENCRYPTED_FORMAT|$ENCRYPTION_VERSION|$KDF_NAME|$KDF_ITERATIONS".toByteArray(Charsets.UTF_8)
+        val cipher = Cipher.getInstance(CIPHER_NAME)
+        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(deriveKey(password, salt, KDF_ITERATIONS), "AES"), GCMParameterSpec(128, iv))
+        cipher.updateAAD(aad)
+        val ciphertext = cipher.doFinal(root.toString().toByteArray(Charsets.UTF_8))
+        return JSONObject().apply {
+            put("format", ENCRYPTED_FORMAT)
+            put("encryptionVersion", ENCRYPTION_VERSION)
+            put("kdf", KDF_NAME)
+            put("iterations", KDF_ITERATIONS)
+            put("salt", Base64.encodeToString(salt, Base64.NO_WRAP))
+            put("cipher", CIPHER_NAME)
+            put("iv", Base64.encodeToString(iv, Base64.NO_WRAP))
+            put("ciphertext", Base64.encodeToString(ciphertext, Base64.NO_WRAP))
+        }
+    }
+
+    private fun readBackupRoot(context: Context, uri: Uri, password: String?): JSONObject {
+        val input = context.contentResolver.openInputStream(uri)
+            ?: error("Could not open the selected backup file.")
+        val raw = input.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        require(raw.length <= MAX_FILE_CHARS) { "This backup is too large to inspect safely." }
+        val wrapper = JSONObject(raw)
+        if (wrapper.optString("format") != ENCRYPTED_FORMAT) return wrapper
+
+        require(!password.isNullOrEmpty()) { "This backup is password-protected. Enter its password before continuing." }
+        require(wrapper.optInt("encryptionVersion", -1) == ENCRYPTION_VERSION) { "This encrypted backup version is not supported." }
+        require(wrapper.optString("kdf") == KDF_NAME && wrapper.optString("cipher") == CIPHER_NAME) { "This encrypted backup uses an unsupported security format." }
+        val iterations = wrapper.optInt("iterations", -1)
+        require(iterations in 100_000..1_000_000) { "Encrypted backup security parameters are invalid." }
+        val salt = runCatching { Base64.decode(wrapper.getString("salt"), Base64.DEFAULT) }.getOrElse { error("Encrypted backup salt is invalid.") }
+        val iv = runCatching { Base64.decode(wrapper.getString("iv"), Base64.DEFAULT) }.getOrElse { error("Encrypted backup nonce is invalid.") }
+        val ciphertext = runCatching { Base64.decode(wrapper.getString("ciphertext"), Base64.DEFAULT) }.getOrElse { error("Encrypted backup data is invalid.") }
+        require(salt.size == 16 && iv.size == 12 && ciphertext.size >= 16) { "Encrypted backup data is incomplete." }
+        val aad = "$ENCRYPTED_FORMAT|$ENCRYPTION_VERSION|$KDF_NAME|$iterations".toByteArray(Charsets.UTF_8)
+        val plain = try {
+            val cipher = Cipher.getInstance(CIPHER_NAME)
+            cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(deriveKey(password, salt, iterations), "AES"), GCMParameterSpec(128, iv))
+            cipher.updateAAD(aad)
+            cipher.doFinal(ciphertext)
+        } catch (_: Exception) {
+            error("Incorrect password or the encrypted backup has been damaged.")
+        }
+        return try { JSONObject(String(plain, Charsets.UTF_8)) }
+        catch (_: Exception) { error("The decrypted backup content is invalid.") }
     }
 
 
@@ -150,12 +225,8 @@ object LocalBackupManager {
         val totalLocalSettings: Int get() = localPreferenceCounts.values.sum()
     }
 
-    suspend fun validateBackup(context: Context, uri: Uri): BackupSummary {
-        val input = context.contentResolver.openInputStream(uri)
-            ?: error("Could not open the selected backup file.")
-        val raw = input.bufferedReader(Charsets.UTF_8).use { it.readText() }
-        require(raw.length <= MAX_FILE_CHARS) { "This backup is too large to inspect safely." }
-        val root = JSONObject(raw)
+    suspend fun validateBackup(context: Context, uri: Uri, password: String? = null): BackupSummary {
+        val root = readBackupRoot(context, uri, password)
         require(root.optString("format") == FORMAT) { "This is not a compatible A-Neuro backup file." }
         require(root.optInt("schemaVersion", -1) in 1..VERSION) { "This backup version is not supported by this app version." }
         validateLocalPreferences(root)
@@ -192,12 +263,8 @@ object LocalBackupManager {
         )
     }
 
-    suspend fun restoreFrom(context: Context, database: ManoviraDatabase, uri: Uri): Int {
-        val input = context.contentResolver.openInputStream(uri)
-            ?: error("Could not open the selected backup file.")
-        val raw = input.bufferedReader(Charsets.UTF_8).use { it.readText() }
-        require(raw.length <= MAX_FILE_CHARS) { "This backup is too large to import safely." }
-        val root = JSONObject(raw)
+    suspend fun restoreFrom(context: Context, database: ManoviraDatabase, uri: Uri, password: String? = null): Int {
+        val root = readBackupRoot(context, uri, password)
         require(root.optString("format") == FORMAT) { "This is not a compatible A-Neuro backup file." }
         require(root.optInt("schemaVersion", -1) in 1..VERSION) { "This backup version is not supported by this app version." }
         validateLocalPreferences(root)
