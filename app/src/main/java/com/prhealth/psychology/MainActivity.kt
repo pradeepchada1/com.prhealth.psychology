@@ -125,6 +125,18 @@ private fun ManoviraApp(
             }
         }
     }
+    val validateLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            backupStatus = "Validating backup…"
+            try {
+                val summary = LocalBackupManager.validateBackup(context, uri)
+                val date = java.text.DateFormat.getDateTimeInstance().format(java.util.Date(summary.exportedAtEpochMillis))
+                backupStatus = "Backup looks structurally valid. ${summary.totalRecords} records across ${summary.recordCounts.size} data groups · Exported $date. No app data was changed."
+            } catch (error: Exception) {
+                backupStatus = "Validation failed: ${error.message ?: "The file could not be checked."} No app data was changed."
+            }
+        }
+    }
     val setup by context.manoviraStore.data.map { prefs ->
         UserSetup(
             complete = prefs[KEY_SETUP_COMPLETE] ?: false,
@@ -197,6 +209,9 @@ private fun ManoviraApp(
             }, onImportBackup = {
                 backupStatus = ""
                 importLauncher.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
+            }, onValidateBackup = {
+                backupStatus = ""
+                validateLauncher.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
             }, backupStatus = backupStatus)
             3 -> LearningLibraryScreen(padding)
             else -> SleepWellbeingScreen(sleepDao)
