@@ -121,7 +121,9 @@ private fun ManoviraApp(
         if (uri != null) scope.launch {
             backupStatus = "Creating backup…"
             try {
-                LocalBackupManager.exportTo(context, database, uri, pendingExportPassword).also { pendingExportPassword = "" }
+                val password = pendingExportPassword
+                pendingExportPassword = ""
+                LocalBackupManager.exportTo(context, database, uri, password)
                 backupStatus = "Backup created successfully. Keep the JSON file somewhere safe."
                 recordBackupEvent("Backup created", "Export completed")
             } catch (error: Exception) {
@@ -134,9 +136,11 @@ private fun ManoviraApp(
         if (uri != null) scope.launch {
             backupStatus = "Checking backup…"
             try {
-                val verified = LocalBackupManager.validateBackup(context, uri, pendingImportPassword)
+                val password = pendingImportPassword
+                pendingImportPassword = ""
+                val verified = LocalBackupManager.validateBackup(context, uri, password)
                 backupStatus = "Backup verified again: ${verified.totalRecords} records. Restoring…"
-                val count = LocalBackupManager.restoreFrom(context, database, uri, pendingImportPassword).also { pendingImportPassword = "" }
+                val count = LocalBackupManager.restoreFrom(context, database, uri, password)
                 backupStatus = "Restore complete. $count records were restored. Existing app records were replaced."
                 recordBackupEvent("Restore completed", "$count records restored")
             } catch (error: Exception) {
@@ -149,7 +153,9 @@ private fun ManoviraApp(
         if (uri != null) scope.launch {
             backupStatus = "Validating backup…"
             try {
-                val summary = LocalBackupManager.validateBackup(context, uri, pendingValidationPassword).also { pendingValidationPassword = "" }
+                val password = pendingValidationPassword
+                pendingValidationPassword = ""
+                val summary = LocalBackupManager.validateBackup(context, uri, password)
                 val date = java.text.DateFormat.getDateTimeInstance().format(java.util.Date(summary.exportedAtEpochMillis))
                 val recordLines = summary.recordCounts.entries.joinToString(" · ") { "${it.key}: ${it.value}" }
                 val preferenceLines = summary.localPreferenceCounts.entries.joinToString(" · ") { "${it.key.removePrefix("aneuro_")}: ${it.value} settings" }
