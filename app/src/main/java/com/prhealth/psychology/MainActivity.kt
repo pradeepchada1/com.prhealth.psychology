@@ -172,7 +172,7 @@ private fun ManoviraApp(
         }
     ) { padding ->
         when (tab) {
-            0 -> HomeScreen(padding, setup?.displayName.orEmpty(), setup?.ageGroup.orEmpty(), setup?.language.orEmpty(), moodDao, sleepDao, growthGoalDao)
+            0 -> HomeScreen(padding, setup?.displayName.orEmpty(), setup?.ageGroup.orEmpty(), setup?.language.orEmpty(), moodDao, sleepDao, growthGoalDao, stressCheckInDao)
             1 -> MoodJournalScreen(moodDao, journalDao)
             2 -> ExploreHubScreen(reflectionDao, journalDao, setup?.ageGroup.orEmpty(), growthGoalDao, stressCheckInDao, moodDao, sleepDao, onDeleteAll = {
                 scope.launch {
@@ -329,19 +329,30 @@ private fun HomeScreen(
     language: String,
     moodDao: com.prhealth.psychology.data.local.MoodEntryDao,
     sleepDao: com.prhealth.psychology.data.local.SleepLogDao,
-    growthGoalDao: com.prhealth.psychology.data.local.GrowthGoalDao
+    growthGoalDao: com.prhealth.psychology.data.local.GrowthGoalDao,
+    stressDao: com.prhealth.psychology.data.local.StressCheckInDao
 ) {
     val moodEntries by moodDao.observeAll().collectAsState(initial = emptyList())
     val sleepEntries by sleepDao.observeAll().collectAsState(initial = emptyList())
+    val stressEntries by stressDao.observeAll().collectAsState(initial = emptyList())
     val growthGoals by growthGoalDao.observeAll().collectAsState(initial = emptyList())
     val weekStart = remember {
         java.time.LocalDate.now().minusDays(6).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
     }
     val recentMoods = moodEntries.filter { it.createdAtEpochMillis >= weekStart }
     val recentSleep = sleepEntries.filter { it.sleepDateEpochMillis >= weekStart }
+    val recentStress = stressEntries.filter { it.createdAtEpochMillis >= weekStart }
     val moodAverage = if (recentMoods.isEmpty()) null else recentMoods.map { it.intensity }.average()
     val sleepAverage = if (recentSleep.isEmpty()) null else recentSleep.map { it.durationMinutes }.average()
     val completedGoals = growthGoals.count { it.progressPercent >= 100 }
+    val moodWellbeing = recentMoods.mapNotNull { entry ->
+        when (entry.mood) { "Very low" -> 0.0; "Low" -> 25.0; "Okay" -> 50.0; "Good" -> 75.0; "Great" -> 100.0; else -> null }
+    }.takeIf { it.isNotEmpty() }?.average()
+    val stressWellbeing = recentStress.map { (6 - it.level.coerceIn(1, 5)) * 25.0 }.average().takeIf { recentStress.isNotEmpty() }
+    val sleepWellbeing = recentSleep.map { (it.quality.coerceIn(1, 5) - 1) * 25.0 }.average().takeIf { recentSleep.isNotEmpty() }
+    val availableAreas = listOfNotNull(moodWellbeing, stressWellbeing, sleepWellbeing)
+    val totalCheckIns = recentMoods.size + recentStress.size + recentSleep.size
+    val wellnessIndex = if (totalCheckIns >= 3 && availableAreas.size >= 2) availableAreas.average().toInt() else null
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(padding),
         contentPadding = PaddingValues(20.dp),
@@ -359,6 +370,17 @@ private fun HomeScreen(
                     Text("Psychology, Self-Discovery & Wellness", color = Color.Gray, fontSize = 11.sp)
                 }
             }
+        }
+        item {
+            WellnessIndexCard(
+                score = if (ageGroup == "18 years or older") wellnessIndex else null,
+                moodScore = if (ageGroup == "18 years or older") moodWellbeing?.toInt() else null,
+                stressScore = if (ageGroup == "18 years or older") stressWellbeing?.toInt() else null,
+                sleepScore = if (ageGroup == "18 years or older") sleepWellbeing?.toInt() else null,
+                checkIns = totalCheckIns,
+                areaCount = availableAreas.size,
+                ageEligible = ageGroup == "18 years or older"
+            )
         }
         item {
             Column(Modifier.fillMaxWidth().background(Lavender, RoundedCornerShape(24.dp)).padding(22.dp)) {
@@ -422,6 +444,58 @@ private fun HomeScreen(
                 color = Color.Gray, fontSize = 12.sp, lineHeight = 18.sp,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
+        }
+    }
+}
+
+
+@Composable
+private fun WellnessIndexCard(
+    score: Int?,
+    moodScore: Int?,
+    stressScore: Int?,
+    sleepScore: Int?,
+    checkIns: Int,
+    areaCount: Int,
+    ageEligible: Boolean
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        shape = RoundedCornerShape(22.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+            Text("PERSONAL WELLNESS INDEX", color = BrandPurple, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            if (!ageEligible) {
+                Text("Adult-only index", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("This early self-tracking index is not enabled for children or teens. Age-specific review is required before it can be offered.", color = Color.Gray, fontSize = 12.sp, lineHeight = 18.sp)
+            } else if (score == null) {
+                Text("Your personal snapshot is building", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text("Record at least 3 check-ins across at least 2 areas (mood, stress and sleep) in the last 7 days to see a provisional index.", color = Color.Gray, fontSize = 12.sp, lineHeight = 18.sp)
+                Text("$checkIns check-ins · $areaCount of 3 areas recorded", color = BrandPurple, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Surface(color = Lavender, shape = RoundedCornerShape(18.dp)) {
+                        Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(score.toString(), color = BrandPurple, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                            Text("OUT OF 100", color = Color.Gray, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Your 7-day snapshot", color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text("$checkIns check-ins · $areaCount of 3 areas recorded", color = Color.Gray, fontSize = 11.sp)
+                        Text("Based only on your recorded self-ratings", color = BrandPurple, fontSize = 10.sp)
+                    }
+                }
+                Divider(color = Color(0xFFECE8F2))
+                listOf("Mood" to moodScore, "Stress" to stressScore, "Sleep quality" to sleepScore).forEach { (label, value) ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(label, color = Ink, fontSize = 12.sp)
+                        Text(value?.let { "$it/100" } ?: "Not enough data", color = if (value == null) Color.Gray else BrandPurple, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+            Text("A personal tracking summary, not a clinical test, diagnosis, prediction or measure of mental health. Scores reflect self-ratings and are not comparable between people. The index is shown only when there are at least 3 recent check-ins across 2 or more areas.", color = Color.Gray, fontSize = 10.sp, lineHeight = 15.sp)
         }
     }
 }
