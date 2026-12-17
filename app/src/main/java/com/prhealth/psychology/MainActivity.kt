@@ -186,7 +186,7 @@ private fun ManoviraApp(
                 }
             }, onExportBackup = {
                 backupStatus = ""
-                exportLauncher.launch("MANOVIRA-Backup.json")
+                exportLauncher.launch("A-Neuro-Backup.json")
             }, onImportBackup = {
                 backupStatus = ""
                 importLauncher.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
@@ -218,12 +218,12 @@ private fun OnboardingScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Surface(shape = CircleShape, color = Lavender, modifier = Modifier.size(48.dp)) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text("M", color = BrandPurple, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    Text("A", color = BrandPurple, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 }
             }
             Column(Modifier.padding(start = 12.dp)) {
-                Text("MANOVIRA", color = BrandPurple, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                Text("Understand Yourself. Grow Within.", color = Color.Gray, fontSize = 11.sp)
+                Text("A-Neuro", color = BrandPurple, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Text("Psychological Wellness Tracker", color = Color.Gray, fontSize = 11.sp)
             }
         }
         LinearProgressIndicator(
@@ -355,7 +355,7 @@ private fun HomeScreen(
                     }
                 }
                 Column(Modifier.padding(start = 12.dp)) {
-                    Text("MANOVIRA", color = BrandPurple, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                    Text("A-Neuro", color = BrandPurple, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                     Text("Psychology, Self-Discovery & Wellness", color = Color.Gray, fontSize = 11.sp)
                 }
             }
@@ -364,7 +364,7 @@ private fun HomeScreen(
             Column(Modifier.fillMaxWidth().background(Lavender, RoundedCornerShape(24.dp)).padding(22.dp)) {
                 Text(if (displayName.isBlank()) "Welcome to your space" else "Welcome, $displayName", color = BrandPurple, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(6.dp))
-                Text("Understand Yourself. Grow Within.", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold, lineHeight = 29.sp)
+                Text("Psychological Wellness Tracker", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold, lineHeight = 29.sp)
                 Spacer(Modifier.height(8.dp))
                 Text("A private space for reflection, awareness and personal growth.", color = Ink.copy(alpha = .78f))
                 Spacer(Modifier.height(18.dp))
