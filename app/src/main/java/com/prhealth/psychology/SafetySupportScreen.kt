@@ -89,7 +89,7 @@ fun SafetySupportScreen() {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Important limits", color = SafetyInk, fontWeight = FontWeight.Bold)
                     Text(
-                        "MANOVIRA does not monitor you, detect crises, contact emergency services or provide clinical care. This information is stored in the app and may be outdated. Phone calls require connectivity and service availability. If you are outside India, use your local emergency number and local crisis-support service.",
+                        "A-Neuro does not monitor you, detect crises, contact emergency services or provide clinical care. This information is stored in the app and may be outdated. Phone calls require connectivity and service availability. If you are outside India, use your local emergency number and local crisis-support service.",
                         color = SafetyInk, fontSize = 12.sp, lineHeight = 18.sp
                     )
                 }
