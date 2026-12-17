@@ -89,6 +89,7 @@ fun GuidedAssessmentScreen(dao: ReflectionSessionDao, ageGroup: String) {
     val scope = rememberCoroutineScope()
     var selectedId by remember { mutableStateOf<String?>(null) }
     var started by remember { mutableStateOf(false) }
+    var currentPromptIndex by remember(selectedId) { mutableIntStateOf(0) }
     var acknowledged by remember { mutableStateOf(false) }
     var acknowledgementAt by remember { mutableLongStateOf(0L) }
     var answers by remember(selectedId) { mutableStateOf(emptyMap<String, String>()) }
@@ -142,70 +143,89 @@ fun GuidedAssessmentScreen(dao: ReflectionSessionDao, ageGroup: String) {
                 LinearProgressIndicator(progress = answered.toFloat() / selected.prompts.size, modifier = Modifier.fillMaxWidth(), color = AssessmentPurple)
                 Text("Choose the response that best reflects your experience. There are no right or wrong answers.", color = Color.Gray, fontSize = 12.sp)
             }
-            items(selected.prompts, key = { it.id }) { prompt ->
-                Surface(color = Color.White, shape = RoundedCornerShape(17.dp)) {
-                    Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text(prompt.text, color = AssessmentInk, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp)
+            item {
+                val prompt = selected.prompts[currentPromptIndex]
+                Surface(color = Color.White, shape = RoundedCornerShape(19.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("QUESTION ${currentPromptIndex + 1} OF ${selected.prompts.size}", color = AssessmentPurple, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        Text(prompt.text, color = AssessmentInk, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 25.sp)
                         AgreementChoices.forEach { choice ->
-                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                RadioButton(selected = answers[prompt.id] == choice, onClick = { answers = answers + (prompt.id to choice) })
-                                Text(choice, color = AssessmentInk, fontSize = 12.sp)
+                            Surface(
+                                color = if (answers[prompt.id] == choice) AssessmentMist else Color(0xFFF8F7FA),
+                                shape = RoundedCornerShape(13.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                    RadioButton(selected = answers[prompt.id] == choice, onClick = { answers = answers + (prompt.id to choice) })
+                                    Text(choice, color = AssessmentInk, fontSize = 13.sp)
+                                }
                             }
                         }
                     }
                 }
-            }
-            item {
-                Text(selected.reflectionQuestion, fontWeight = FontWeight.SemiBold, color = AssessmentInk)
-                OutlinedTextField(
-                    value = reflectionNote,
-                    onValueChange = { reflectionNote = it.take(500) },
-                    modifier = Modifier.fillMaxWidth(),
-                    minLines = 2,
-                    maxLines = 4,
-                    placeholder = { Text("Optional personal note") }
-                )
-                Button(
-                    onClick = {
-                        val responseText = selected.prompts.joinToString(";") { prompt ->
-                            "${prompt.id}=${answers[prompt.id].orEmpty()}"
-                        }
-                        val summary = buildString {
-                            append(selected.title)
-                            append("\n")
-                            selected.prompts.forEach { prompt ->
-                                append("• ")
-                                append(prompt.text)
-                                append("\n")
-                                append("  ")
-                                append(answers[prompt.id].orEmpty())
-                                append("\n")
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    OutlinedButton(
+                        onClick = { if (currentPromptIndex > 0) currentPromptIndex-- else started = false },
+                        modifier = Modifier.weight(1f)
+                    ) { Text(if (currentPromptIndex == 0) "Exit" else "Previous") }
+                    Button(
+                        onClick = { if (currentPromptIndex < selected.prompts.lastIndex) currentPromptIndex++ },
+                        enabled = answers[prompt.id] != null && currentPromptIndex < selected.prompts.lastIndex,
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Next") }
+                }
+                if (currentPromptIndex == selected.prompts.lastIndex) {
+                    Text("Your reflection", fontWeight = FontWeight.Bold, color = AssessmentInk, fontSize = 16.sp)
+                    Text(selected.reflectionQuestion, fontWeight = FontWeight.SemiBold, color = AssessmentInk)
+                    OutlinedTextField(
+                        value = reflectionNote,
+                        onValueChange = { reflectionNote = it.take(500) },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 2,
+                        maxLines = 4,
+                        placeholder = { Text("Optional personal note (up to 500 characters)") }
+                    )
+                    Button(
+                        onClick = {
+                            if (ageGroup != "18 years or older" || answers.size != selected.prompts.size) return@Button
+                            val responseText = selected.prompts.joinToString(";") { p ->
+                                "${p.id}=${answers[p.id].orEmpty()}"
                             }
-                            if (reflectionNote.isNotBlank()) {
-                                append("\nYour note: ")
-                                append(reflectionNote.trim())
+                            val summary = buildString {
+                                append(selected.title)
+                                append("\n")
+                                selected.prompts.forEach { p ->
+                                    append("• ")
+                                    append(p.text)
+                                    append("\n  ")
+                                    append(answers[p.id].orEmpty())
+                                    append("\n")
+                                }
+                                if (reflectionNote.isNotBlank()) {
+                                    append("\nYour note: ")
+                                    append(reflectionNote.trim())
+                                }
                             }
-                        }
-                        scope.launch {
-                            dao.insert(
-                                ReflectionSessionEntity(
-                                    activityId = selected.id,
-                                    responses = responseText,
-                                    reflectionSummary = summary,
-                                    ageGroupAtCompletion = ageGroup,
-                                    completedAtEpochMillis = System.currentTimeMillis(),
-                                    contentVersion = "1.0",
-                                    acknowledgementAtEpochMillis = acknowledgementAt
+                            scope.launch {
+                                dao.insert(
+                                    ReflectionSessionEntity(
+                                        activityId = selected.id,
+                                        responses = responseText,
+                                        reflectionSummary = summary,
+                                        ageGroupAtCompletion = ageGroup,
+                                        completedAtEpochMillis = System.currentTimeMillis(),
+                                        contentVersion = "1.0",
+                                        acknowledgementAtEpochMillis = acknowledgementAt
+                                    )
                                 )
-                            )
-                            savedSummary = summary
-                        }
-                    },
-                    enabled = answered == selected.prompts.size,
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("Save my reflection") }
-                TextButton(onClick = { started = false }, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
-                Text("Your responses are stored locally on this device and can be deleted from saved reflections.", color = Color.Gray, fontSize = 11.sp)
+                                savedSummary = summary
+                            }
+                        },
+                        enabled = answered == selected.prompts.size && ageGroup == "18 years or older",
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Save my reflection") }
+                    Text("Your answers are stored locally on this device. No score or diagnosis is generated.", color = Color.Gray, fontSize = 11.sp)
+                }
             }
         }
         return
@@ -240,6 +260,7 @@ fun GuidedAssessmentScreen(dao: ReflectionSessionDao, ageGroup: String) {
                     Text("5 prompts · about 3 minutes · no score", color = AssessmentPurple, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     Button(onClick = {
                         selectedId = assessment.id
+                        currentPromptIndex = 0
                         started = false
                         acknowledged = false
                         answers = emptyMap()
