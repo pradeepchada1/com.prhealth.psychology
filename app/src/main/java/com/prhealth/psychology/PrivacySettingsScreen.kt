@@ -16,7 +16,7 @@ private val PrivacyPurple = Color(0xFF7052A3)
 private val PrivacyLavender = Color(0xFFEDE7F6)
 
 @Composable
-fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: () -> Unit, onImportBackup: () -> Unit, backupStatus: String) {
+fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: () -> Unit, onImportBackup: () -> Unit, onValidateBackup: () -> Unit, backupStatus: String) {
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showRestoreDialog by remember { mutableStateOf(false) }
     var confirmation by remember { mutableStateOf("") }
@@ -47,7 +47,9 @@ fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: () -> Unit, o
                 Text("Local backup & restore", color = PrivacyInk, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                 Text("Export creates a readable, unencrypted JSON file containing sensitive personal entries. Keep it in a secure location and do not share it casually. Restore validates the file before changing anything. Restoring replaces all current saved records in A-Neuro with the records in that backup; it cannot be merged or undone.", color = PrivacyInk, fontSize = 13.sp, lineHeight = 19.sp)
                 Button(onClick = onExportBackup, modifier = Modifier.fillMaxWidth()) { Text("Create backup") }
+                OutlinedButton(onClick = onValidateBackup, modifier = Modifier.fillMaxWidth()) { Text("Validate existing backup") }
                 OutlinedButton(onClick = { showRestoreDialog = true }, modifier = Modifier.fillMaxWidth()) { Text("Restore from backup") }
+                Text("Validation checks the backup format, version, required data groups and record structure. It does not restore or modify your data. It is a structural check, not a guarantee that every record will work in every future app version.", color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
                 if (backupStatus.isNotBlank()) {
                     Text(backupStatus, color = if (backupStatus.contains("failed", true)) Color(0xFFB3261E) else PrivacyPurple, fontSize = 12.sp, lineHeight = 17.sp)
                 }
