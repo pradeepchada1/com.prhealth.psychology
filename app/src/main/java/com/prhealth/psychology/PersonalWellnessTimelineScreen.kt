@@ -42,9 +42,20 @@ fun PersonalWellnessTimelineScreen(
     val journalEntries by journalDao.observeAll().collectAsState(initial = emptyList())
     val goals by growthGoalDao.observeAll().collectAsState(initial = emptyList())
     val context = androidx.compose.ui.platform.LocalContext.current
-    val practiceDates = remember(context) {
+    val practicePrefs = remember(context) {
         context.getSharedPreferences("aneuro_daily_practice", android.content.Context.MODE_PRIVATE)
-            .getStringSet("completed_dates", emptySet())?.toSet().orEmpty()
+    }
+    var practiceDates by remember(practicePrefs) {
+        mutableStateOf(practicePrefs.getStringSet("completed_dates", emptySet())?.toSet().orEmpty())
+    }
+    DisposableEffect(practicePrefs) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "completed_dates") {
+                practiceDates = practicePrefs.getStringSet("completed_dates", emptySet())?.toSet().orEmpty()
+            }
+        }
+        practicePrefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { practicePrefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
     var range by remember { mutableStateOf("30 days") }
     val now = System.currentTimeMillis()

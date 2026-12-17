@@ -106,8 +106,19 @@ object LocalBackupManager {
     private fun readBackupRoot(context: Context, uri: Uri, password: String?): JSONObject {
         val input = context.contentResolver.openInputStream(uri)
             ?: error("Could not open the selected backup file.")
-        val raw = input.bufferedReader(Charsets.UTF_8).use { it.readText() }
-        require(raw.length <= MAX_FILE_CHARS) { "This backup is too large to inspect safely." }
+        val raw = input.bufferedReader(Charsets.UTF_8).use { reader ->
+            val result = StringBuilder()
+            val buffer = CharArray(8192)
+            while (true) {
+                val count = reader.read(buffer)
+                if (count < 0) break
+                require(result.length + count <= MAX_FILE_CHARS) {
+                    "This backup is too large to inspect safely."
+                }
+                result.append(buffer, 0, count)
+            }
+            result.toString()
+        }
         val wrapper = JSONObject(raw)
         if (wrapper.optString("format") != ENCRYPTED_FORMAT) return wrapper
 

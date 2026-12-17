@@ -223,7 +223,7 @@ fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: (String) -> U
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Enter the password before A-Neuro decrypts or validates an encrypted backup. Leave blank only for an older unencrypted Version 1 or Version 2 backup.")
-                    OutlinedTextField(value = restorePassword, onValueChange = { restorePassword = it }, label = { Text("Backup password (if encrypted)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = restorePassword, onValueChange = { restorePassword = it }, label = { Text("Backup password (if encrypted)") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
                 }
             },
             confirmButton = { TextButton(onClick = { showRestorePasswordDialog = false; onImportBackup(restorePassword); restorePassword = "" }) { Text("Choose backup") } },
