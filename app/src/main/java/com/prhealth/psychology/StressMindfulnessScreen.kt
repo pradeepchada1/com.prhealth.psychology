@@ -28,6 +28,8 @@ fun StressMindfulnessScreen(ageGroup: String, stressDao: StressCheckInDao) {
     var phase by remember { mutableStateOf("Ready when you are") }
     var round by remember { mutableIntStateOf(0) }
     var finished by remember { mutableStateOf(false) }
+    var groundingDone by remember { mutableStateOf(setOf<Int>()) }
+    var windDownDone by remember { mutableStateOf(setOf<Int>()) }
 
     LaunchedEffect(breathing) {
         if (breathing) {
@@ -100,6 +102,38 @@ fun StressMindfulnessScreen(ageGroup: String, stressDao: StressCheckInDao) {
         item { GroundingStep("3", "things you can hear", "Listen for three sounds, near or far.") }
         item { GroundingStep("2", "things you can smell", "Notice two scents, or two smells you remember.") }
         item { GroundingStep("1", "thing you can taste", "Notice one taste, or take a sip of water if available.") }
+        item {
+            ToolkitChecklistCard(
+                title = "Interactive grounding practice",
+                subtitle = "Move through the senses at your own pace. Skip any step that does not feel comfortable or accessible.",
+                steps = listOf(
+                    "Notice five things you can see.",
+                    "Notice four things you can physically feel.",
+                    "Listen for three sounds.",
+                    "Notice two scents, or recall two familiar pleasant smells.",
+                    "Notice one taste, or simply take a comfortable breath."
+                ),
+                completed = groundingDone,
+                onToggle = { index -> groundingDone = if (index in groundingDone) groundingDone - index else groundingDone + index },
+                onReset = { groundingDone = emptySet() }
+            )
+        }
+        item {
+            ToolkitChecklistCard(
+                title = "Gentle sleep wind-down",
+                subtitle = "A flexible evening routine. Choose only the steps that suit your situation; this is not a sleep treatment.",
+                steps = listOf(
+                    "Dim bright lights and reduce stimulating screen use if practical.",
+                    "Set aside tomorrow's top task or write down a thought to revisit later.",
+                    "Make your room comfortable, quiet and cool where possible.",
+                    "Try a few minutes of relaxed breathing without forcing a rhythm.",
+                    "If sleep does not come, rest comfortably and choose a quiet, low-stimulation activity."
+                ),
+                completed = windDownDone,
+                onToggle = { index -> windDownDone = if (index in windDownDone) windDownDone - index else windDownDone + index },
+                onReset = { windDownDone = emptySet() }
+            )
+        }
         item {
             Surface(color = Color(0xFFEAF5F4), shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -183,6 +217,56 @@ private fun StressCheckInCard(dao: StressCheckInDao) {
                         }
                         TextButton(onClick = { scope.launch { dao.deleteById(entry.id) } }) { Text("Delete") }
                     }
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun ToolkitChecklistCard(
+    title: String,
+    subtitle: String,
+    steps: List<String>,
+    completed: Set<Int>,
+    onToggle: (Int) -> Unit,
+    onReset: () -> Unit
+) {
+    Surface(color = Color.White, shape = RoundedCornerShape(20.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(17.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(title, color = CalmInk, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text(subtitle, color = Color.Gray, fontSize = 12.sp, lineHeight = 18.sp)
+            Text("${completed.size} of ${steps.size} steps completed", color = CalmPurple, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            LinearProgressIndicator(
+                progress = { completed.size.toFloat() / steps.size },
+                modifier = Modifier.fillMaxWidth(),
+                color = CalmTeal
+            )
+            steps.forEachIndexed { index, step ->
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        checked = index in completed,
+                        onCheckedChange = { onToggle(index) }
+                    )
+                    Text(
+                        step,
+                        modifier = Modifier.weight(1f),
+                        color = CalmInk,
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp
+                    )
+                }
+            }
+            if (completed.isNotEmpty()) {
+                TextButton(onClick = onReset, modifier = Modifier.align(Alignment.End)) {
+                    Text("Reset practice")
                 }
             }
         }
