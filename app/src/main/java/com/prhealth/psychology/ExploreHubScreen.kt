@@ -57,7 +57,7 @@ private val ThinkingPrompts = listOf(
 )
 
 @Composable
-fun ExploreHubScreen(dao: ReflectionSessionDao, journalDao: JournalEntryDao, ageGroup: String, growthGoalDao: com.prhealth.psychology.data.local.GrowthGoalDao, stressCheckInDao: com.prhealth.psychology.data.local.StressCheckInDao, moodDao: com.prhealth.psychology.data.local.MoodEntryDao, sleepDao: SleepLogDao, onDeleteAll: () -> Unit, onExportBackup: () -> Unit, onImportBackup: () -> Unit, backupStatus: String, initialSection: String = "Self-discovery") {
+fun ExploreHubScreen(dao: ReflectionSessionDao, journalDao: JournalEntryDao, ageGroup: String, growthGoalDao: com.prhealth.psychology.data.local.GrowthGoalDao, stressCheckInDao: com.prhealth.psychology.data.local.StressCheckInDao, moodDao: com.prhealth.psychology.data.local.MoodEntryDao, sleepDao: SleepLogDao, onDeleteAll: () -> Unit, onExportBackup: () -> Unit, onImportBackup: () -> Unit, onValidateBackup: () -> Unit, backupStatus: String, initialSection: String = "Self-discovery") {
     var section by remember(initialSection) { mutableStateOf(initialSection) }
     Column(Modifier.fillMaxSize().background(Color(0xFFFAF9FC))) {
         Row(
@@ -80,7 +80,7 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, journalDao: JournalEntryDao, age
             "My insights" -> PersonalInsightsScreen(ageGroup, moodDao, stressCheckInDao, dao, sleepDao)
             "Support & safety" -> SafetySupportScreen()
             "A-Neuro Companion" -> ManoviraCompanionScreen(journalDao, ageGroup)
-            "Privacy & settings" -> PrivacySettingsScreen(onDeleteAll, onExportBackup, onImportBackup, backupStatus)
+            "Privacy & settings" -> PrivacySettingsScreen(onDeleteAll, onExportBackup, onImportBackup, onValidateBackup, backupStatus)
             "Self-discovery" -> PersonalityExploreScreen(dao, ageGroup)
             "Stress & mindfulness" -> StressMindfulnessScreen(ageGroup, stressCheckInDao)
             "Emotion patterns" -> EmotionPatternsDashboard(moodDao)
