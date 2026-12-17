@@ -148,8 +148,11 @@ private fun ManoviraApp(
             try {
                 val summary = LocalBackupManager.validateBackup(context, uri)
                 val date = java.text.DateFormat.getDateTimeInstance().format(java.util.Date(summary.exportedAtEpochMillis))
-                backupStatus = "Backup looks structurally valid. ${summary.totalRecords} records across ${summary.recordCounts.size} data groups · Exported $date. No app data was changed."
-                recordBackupEvent("Backup validated", "${summary.totalRecords} records · $date")
+                val recordLines = summary.recordCounts.entries.joinToString(" · ") { "${it.key}: ${it.value}" }
+                val preferenceLines = summary.localPreferenceCounts.entries.joinToString(" · ") { "${it.key.removePrefix("aneuro_")}: ${it.value} settings" }
+                val preferenceNote = if (summary.includesLocalPreferences) preferenceLines else "Not included (legacy backup)"
+                backupStatus = "Backup verified · Version ${summary.schemaVersion} · Exported $date\nRecords: $recordLines\nLocal settings: $preferenceNote\nTotal: ${summary.totalRecords} records and ${summary.totalLocalSettings} settings. No app data was changed."
+                recordBackupEvent("Backup validated", "Version ${summary.schemaVersion} · ${summary.totalRecords} records · ${summary.totalLocalSettings} settings · $date")
             } catch (error: Exception) {
                 backupStatus = "Validation failed: ${error.message ?: "The file could not be checked."} No app data was changed."
                 recordBackupEvent("Validation failed", "Backup was not accepted")
