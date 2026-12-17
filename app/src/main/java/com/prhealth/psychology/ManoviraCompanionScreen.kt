@@ -58,6 +58,8 @@ fun ManoviraCompanionScreen(journalDao: JournalEntryDao, ageGroup: String) {
     var promptIndex by remember { mutableIntStateOf(0) }
     var response by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
+    var editingEntry by remember { mutableStateOf<JournalEntryEntity?>(null) }
+    var editBody by remember { mutableStateOf("") }
     val theme = CompanionThemes.first { it.name == themeName }
     val prompt = theme.prompts[promptIndex % theme.prompts.size]
 
@@ -155,7 +157,10 @@ fun ManoviraCompanionScreen(journalDao: JournalEntryDao, ageGroup: String) {
                         Text(entry.title, color = CompanionInk, fontWeight = FontWeight.SemiBold)
                         Text(java.text.DateFormat.getDateTimeInstance().format(java.util.Date(entry.updatedAtEpochMillis)), color = Color.Gray, fontSize = 10.sp)
                         Text(entry.body, color = CompanionInk, fontSize = 12.sp, lineHeight = 18.sp)
-                        TextButton(onClick = { scope.launch { journalDao.deleteById(entry.id) } }) { Text("Delete") }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = { editingEntry = entry; editBody = entry.body }) { Text("Edit") }
+                            TextButton(onClick = { scope.launch { journalDao.deleteById(entry.id) } }) { Text("Delete") }
+                        }
                     }
                 }
             }
@@ -163,5 +168,38 @@ fun ManoviraCompanionScreen(journalDao: JournalEntryDao, ageGroup: String) {
         item {
             Text("If you feel unsafe or need urgent help, use Support & safety for appropriate support resources. This screen is not monitored for emergencies.", color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
         }
+    }
+
+    editingEntry?.let { entry ->
+        AlertDialog(
+            onDismissRequest = { editingEntry = null },
+            title = { Text("Edit reflection") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(entry.title, color = CompanionPurple, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    OutlinedTextField(
+                        value = editBody,
+                        onValueChange = { editBody = it.take(4000) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 150.dp),
+                        shape = RoundedCornerShape(14.dp)
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        scope.launch {
+                            journalDao.update(entry.copy(body = editBody, updatedAtEpochMillis = System.currentTimeMillis()))
+                            editingEntry = null
+                            status = "Your reflection was updated on this device."
+                        }
+                    },
+                    enabled = editBody.isNotBlank()
+                ) { Text("Save changes") }
+            },
+            dismissButton = {
+                TextButton(onClick = { editingEntry = null }) { Text("Cancel") }
+            }
+        )
     }
 }
