@@ -114,6 +114,7 @@ fun ManoviraCompanionScreen(journalDao: JournalEntryDao, ageGroup: String) {
             Surface(color = Color.White, shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("A moment to reflect", color = CompanionPurple, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    Text("Prompt ${(promptIndex % theme.prompts.size) + 1} of ${theme.prompts.size}", color = Color.Gray, fontSize = 11.sp)
                     Text(prompt, color = CompanionInk, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 24.sp)
                     OutlinedTextField(
                         value = response,
@@ -122,10 +123,16 @@ fun ManoviraCompanionScreen(journalDao: JournalEntryDao, ageGroup: String) {
                         placeholder = { Text("Write whatever feels useful. You can leave this blank and simply reflect.") },
                         shape = RoundedCornerShape(14.dp)
                     )
+                    Text("${response.length}/4000 characters", color = Color.Gray, fontSize = 10.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { promptIndex = (promptIndex + 1) % theme.prompts.size; response = ""; status = "" }, modifier = Modifier.weight(1f)) {
-                            Text("Another prompt")
-                        }
+                        OutlinedButton(
+                            onClick = { promptIndex = (promptIndex - 1 + theme.prompts.size) % theme.prompts.size; response = ""; status = "" },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Previous") }
+                        OutlinedButton(
+                            onClick = { promptIndex = (promptIndex + 1) % theme.prompts.size; response = ""; status = "" },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Next prompt") }
                         Button(
                             onClick = {
                                 val now = System.currentTimeMillis()
