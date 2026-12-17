@@ -103,6 +103,9 @@ private fun ManoviraApp(
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     var backupStatus by remember { mutableStateOf("") }
+    var pendingExportPassword by remember { mutableStateOf("") }
+    var pendingImportPassword by remember { mutableStateOf("") }
+    var pendingValidationPassword by remember { mutableStateOf("") }
     val backupHistoryPrefs = remember(context) { context.getSharedPreferences("aneuro_backup_history", Context.MODE_PRIVATE) }
     var backupHistoryJson by remember { mutableStateOf(backupHistoryPrefs.getString("events", "[]") ?: "[]") }
     fun recordBackupEvent(action: String, detail: String) {
@@ -118,7 +121,7 @@ private fun ManoviraApp(
         if (uri != null) scope.launch {
             backupStatus = "Creating backup…"
             try {
-                LocalBackupManager.exportTo(context, database, uri)
+                LocalBackupManager.exportTo(context, database, uri, pendingExportPassword).also { pendingExportPassword = "" }
                 backupStatus = "Backup created successfully. Keep the JSON file somewhere safe."
                 recordBackupEvent("Backup created", "Export completed")
             } catch (error: Exception) {
@@ -131,9 +134,9 @@ private fun ManoviraApp(
         if (uri != null) scope.launch {
             backupStatus = "Checking backup…"
             try {
-                val verified = LocalBackupManager.validateBackup(context, uri)
+                val verified = LocalBackupManager.validateBackup(context, uri, pendingImportPassword)
                 backupStatus = "Backup verified again: ${verified.totalRecords} records. Restoring…"
-                val count = LocalBackupManager.restoreFrom(context, database, uri)
+                val count = LocalBackupManager.restoreFrom(context, database, uri, pendingImportPassword).also { pendingImportPassword = "" }
                 backupStatus = "Restore complete. $count records were restored. Existing app records were replaced."
                 recordBackupEvent("Restore completed", "$count records restored")
             } catch (error: Exception) {
@@ -225,13 +228,16 @@ private fun ManoviraApp(
                     stressCheckInDao.deleteAll()
                     context.manoviraStore.edit { it.clear() }
                 }
-            }, onExportBackup = {
+            }, onExportBackup = { password ->
+                pendingExportPassword = password
                 backupStatus = ""
-                exportLauncher.launch("A-Neuro-Backup.json")
-            }, onImportBackup = {
+                exportLauncher.launch("A-Neuro-Encrypted-Backup.json")
+            }, onImportBackup = { password ->
+                pendingImportPassword = password
                 backupStatus = ""
                 importLauncher.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
-            }, onValidateBackup = {
+            }, onValidateBackup = { password ->
+                pendingValidationPassword = password
                 backupStatus = ""
                 validateLauncher.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
             }, backupStatus = backupStatus, backupHistoryJson = backupHistoryJson)
