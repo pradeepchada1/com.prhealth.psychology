@@ -115,6 +115,30 @@ object LocalBackupManager {
         editor.apply()
     }
 
+    private fun validateLocalPreferences(root: JSONObject) {
+        if (!root.has("localPreferences")) return
+        val preferences = root.optJSONObject("localPreferences")
+            ?: error("Backup local preferences section is invalid.")
+        listOf("aneuro_habit_checkins", "aneuro_daily_practice", "aneuro_learning_progress").forEach { name ->
+            val values = preferences.optJSONObject(name) ?: return@forEach
+            val keys = values.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                val item = values.optJSONObject(key) ?: error("Invalid local preference entry.")
+                when (item.optString("type")) {
+                    "string" -> require(item.has("value") && !item.isNull("value")) { "Invalid saved text preference." }
+                    "boolean", "int", "long", "float" -> require(item.has("value") && !item.isNull("value")) { "Invalid saved preference value." }
+                    "stringSet" -> {
+                        val array = item.optJSONArray("value") ?: error("Invalid saved list preference.")
+                        require(array.length() <= 10000) { "Saved preference list is too large." }
+                        for (index in 0 until array.length()) require(array.opt(index) is String) { "Invalid saved list item." }
+                    }
+                    else -> error("Unsupported local preference type in backup.")
+                }
+            }
+        }
+    }
+
     data class BackupSummary(
         val exportedAtEpochMillis: Long,
         val recordCounts: Map<String, Int>
@@ -130,6 +154,7 @@ object LocalBackupManager {
         val root = JSONObject(raw)
         require(root.optString("format") == FORMAT) { "This is not a compatible A-Neuro backup file." }
         require(root.optInt("schemaVersion", -1) in 1..VERSION) { "This backup version is not supported by this app version." }
+        validateLocalPreferences(root)
         val names = listOf("moodEntries", "journalEntries", "reflectionSessions", "sleepLogs", "growthGoals", "stressCheckIns")
         val counts = names.associateWith { name ->
             val array = root.optJSONArray(name) ?: error("Backup is incomplete: missing $name.")
@@ -152,6 +177,7 @@ object LocalBackupManager {
         val root = JSONObject(raw)
         require(root.optString("format") == FORMAT) { "This is not a compatible A-Neuro backup file." }
         require(root.optInt("schemaVersion", -1) in 1..VERSION) { "This backup version is not supported by this app version." }
+        validateLocalPreferences(root)
 
         fun array(name: String): JSONArray {
             val value = root.optJSONArray(name) ?: error("Backup is incomplete: missing $name.")
