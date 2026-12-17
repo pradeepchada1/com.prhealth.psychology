@@ -62,7 +62,7 @@ private val GrowthTeal = Color(0xFF168F88)
 private val Ink = Color(0xFF211A32)
 private val Page = Color(0xFFF7F4FA)
 private val PremiumNavy = Color(0xFF29213D)
-private fun uiText(language: String, english: String, telugu: String, hindi: String): String =
+internal fun uiText(language: String, english: String, telugu: String, hindi: String): String =
     when (language) { "తెలుగు", "Telugu" -> telugu; "हिन्दी", "Hindi" -> hindi; else -> english }
 
 class MainActivity : ComponentActivity() {
@@ -248,7 +248,7 @@ private fun ManoviraApp(
     ) { padding ->
         when (tab) {
             0 -> HomeScreen(padding, setup?.displayName.orEmpty(), setup?.ageGroup.orEmpty(), setup?.language.orEmpty(), moodDao, sleepDao, growthGoalDao, stressCheckInDao, onMood = { tab = 1 }, onSelfDiscovery = { exploreSection = "Self-discovery"; tab = 2 }, onEmotionalWellbeing = { exploreSection = "Stress & mindfulness"; tab = 2 }, onLibrary = { tab = 3 })
-            1 -> MoodJournalScreen(moodDao, journalDao)
+            1 -> MoodJournalScreen(moodDao, journalDao, setup?.language.orEmpty())
             2 -> ExploreHubScreen(reflectionDao, journalDao, setup?.ageGroup.orEmpty(), growthGoalDao, stressCheckInDao, moodDao, sleepDao, initialSection = exploreSection, onDeleteAll = {
                 scope.launch {
                     moodDao.deleteAll()
@@ -272,8 +272,8 @@ private fun ManoviraApp(
                 backupStatus = ""
                 validateLauncher.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
             }, backupStatus = backupStatus, backupHistoryJson = backupHistoryJson, currentLanguage = setup?.language.orEmpty(), onLanguageChange = { selected -> scope.launch { context.manoviraStore.edit { it[KEY_LANGUAGE] = selected } } }, onSectionChange = { exploreSection = it })
-            3 -> LearningLibraryScreen(padding)
-            else -> SleepWellbeingScreen(sleepDao)
+            3 -> LearningLibraryScreen(padding, setup?.language.orEmpty())
+            else -> SleepWellbeingScreen(sleepDao, setup?.language.orEmpty())
         }
     }
 }
