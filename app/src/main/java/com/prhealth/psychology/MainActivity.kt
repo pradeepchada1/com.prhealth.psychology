@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -216,11 +218,11 @@ private fun OnboardingScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = CircleShape, color = Lavender, modifier = Modifier.size(48.dp)) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text("A", color = BrandPurple, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                }
-            }
+            Image(
+                painter = painterResource(id = R.drawable.ic_aneuro_foreground),
+                contentDescription = "Neural Bloom logo",
+                modifier = Modifier.size(48.dp)
+            )
             Column(Modifier.padding(start = 12.dp)) {
                 Text("A-Neuro", color = BrandPurple, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                 Text("Psychological Wellness Tracker", color = Color.Gray, fontSize = 11.sp)
