@@ -149,7 +149,7 @@ private fun ManoviraApp(
         if (uri != null) scope.launch {
             backupStatus = "Validating backup…"
             try {
-                val summary = LocalBackupManager.validateBackup(context, uri)
+                val summary = LocalBackupManager.validateBackup(context, uri, pendingValidationPassword).also { pendingValidationPassword = "" }
                 val date = java.text.DateFormat.getDateTimeInstance().format(java.util.Date(summary.exportedAtEpochMillis))
                 val recordLines = summary.recordCounts.entries.joinToString(" · ") { "${it.key}: ${it.value}" }
                 val preferenceLines = summary.localPreferenceCounts.entries.joinToString(" · ") { "${it.key.removePrefix("aneuro_")}: ${it.value} settings" }
