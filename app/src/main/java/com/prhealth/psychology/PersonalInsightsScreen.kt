@@ -173,6 +173,23 @@ fun PersonalInsightsScreen(
         }
         item {
             Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Sleep records", color = InsightInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text("Based on the sleep logs you saved during the selected period.", color = Color.Gray, fontSize = 11.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        InsightMetric("Sleep check-ins", recentSleep.size.toString(), Modifier.weight(1f))
+                        InsightMetric("Average duration", sleepDurationAverage?.let { formatSleepDuration(it) } ?: "No data", Modifier.weight(1f))
+                    }
+                    Text("Average sleep quality", color = InsightInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Text(sleepQualityAverage?.let { "${String.format("%.1f", it)} / 5" } ?: "No sleep quality ratings yet", color = InsightInk, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    if (sleepQualityAverage != null) LinearProgressIndicator(progress = { (sleepQualityAverage / 5.0).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = InsightTeal)
+                    Text("Compared with previous period: $sleepQualityChange", color = Color.Gray, fontSize = 11.sp)
+                    Text("Sleep duration and quality are shown as separate self-recorded measures; this is not a sleep assessment.", color = Color.Gray, fontSize = 10.sp, lineHeight = 15.sp)
+                }
+            }
+        }
+        item {
+            Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Your last 7 days", color = InsightInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     Text("Daily averages from the check-ins you saved. Empty days are left blank.", color = Color.Gray, fontSize = 11.sp)
@@ -180,7 +197,7 @@ fun PersonalInsightsScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text(day.label, color = InsightInk, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                                Text("${day.moodCount} mood · ${day.stressCount} stress", color = Color.Gray, fontSize = 10.sp)
+                                Text("${day.moodCount} mood · ${day.stressCount} stress · ${day.sleepCount} sleep", color = Color.Gray, fontSize = 10.sp)
                             }
                             if (day.moodAverage != null) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -202,6 +219,17 @@ fun PersonalInsightsScreen(
                                         color = InsightPurple
                                     )
                                     Text(String.format("%.1f", day.stressAverage), color = InsightInk, fontSize = 10.sp)
+                                }
+                            }
+                            if (day.sleepQualityAverage != null) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text("Sleep", color = InsightPurple, fontSize = 10.sp, modifier = Modifier.width(42.dp))
+                                    LinearProgressIndicator(
+                                        progress = { (day.sleepQualityAverage / 5.0).toFloat().coerceIn(0f, 1f) },
+                                        modifier = Modifier.weight(1f).height(7.dp),
+                                        color = InsightPurple
+                                    )
+                                    Text(String.format("%.1f", day.sleepQualityAverage), color = InsightInk, fontSize = 10.sp)
                                 }
                             }
                         }
