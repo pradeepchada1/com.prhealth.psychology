@@ -69,6 +69,35 @@ object LocalBackupManager {
         output.bufferedWriter(Charsets.UTF_8).use { it.write(root.toString(2)) }
     }
 
+    data class BackupSummary(
+        val exportedAtEpochMillis: Long,
+        val recordCounts: Map<String, Int>
+    ) {
+        val totalRecords: Int get() = recordCounts.values.sum()
+    }
+
+    suspend fun validateBackup(context: Context, uri: Uri): BackupSummary {
+        val input = context.contentResolver.openInputStream(uri)
+            ?: error("Could not open the selected backup file.")
+        val raw = input.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        require(raw.length <= MAX_FILE_CHARS) { "This backup is too large to inspect safely." }
+        val root = JSONObject(raw)
+        require(root.optString("format") == FORMAT) { "This is not a compatible A-Neuro backup file." }
+        require(root.optInt("schemaVersion", -1) == VERSION) { "This backup version is not supported by this app version." }
+        val names = listOf("moodEntries", "journalEntries", "reflectionSessions", "sleepLogs", "growthGoals", "stressCheckIns")
+        val counts = names.associateWith { name ->
+            val array = root.optJSONArray(name) ?: error("Backup is incomplete: missing $name.")
+            require(array.length() <= MAX_ROWS_PER_TABLE) { "Backup contains too many $name records." }
+            for (index in 0 until array.length()) {
+                require(array.optJSONObject(index) != null) { "Invalid record in $name at item ${index + 1}." }
+            }
+            array.length()
+        }
+        val exportedAt = root.optLong("exportedAtEpochMillis", -1L)
+        require(exportedAt > 0L) { "Backup timestamp is missing or invalid." }
+        return BackupSummary(exportedAt, counts)
+    }
+
     suspend fun restoreFrom(context: Context, database: ManoviraDatabase, uri: Uri): Int {
         val input = context.contentResolver.openInputStream(uri)
             ?: error("Could not open the selected backup file.")
