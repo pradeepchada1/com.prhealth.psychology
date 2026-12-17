@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -19,12 +20,23 @@ import com.prhealth.psychology.data.local.SleepLogDao
 import com.prhealth.psychology.data.local.ReflectionSessionEntity
 import com.prhealth.psychology.data.local.JournalEntryDao
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 private val ExploreInk = Color(0xFF17243B)
 private val ExplorePurple = Color(0xFF7052A3)
 private val ExploreMist = Color(0xFFEDE7F6)
 
 private data class TopicPrompt(val id: String, val heading: String, val prompt: String)
+private data class DailyPractice(val title: String, val duration: String, val description: String, val steps: List<String>, val reflection: String)
+private val dailyPractices = listOf(
+ DailyPractice("Name what is here", "3 minutes", "Pause and gently name the feeling you notice right now.", listOf("Take one comfortable breath.", "Notice the strongest feeling present, if any.", "Choose a word that describes it.", "Ask what might help in this moment."), "What did you notice when you named the feeling?"),
+ DailyPractice("A balanced thought", "5 minutes", "Explore one thought with curiosity rather than assuming it is the whole story.", listOf("Write down one thought on your mind.", "Separate what you know from what you predict.", "Consider another possible explanation.", "Choose a fair and realistic next step."), "What is one balanced way to describe the situation?"),
+ DailyPractice("Notice a small good thing", "2 minutes", "Bring attention to one ordinary moment or experience you appreciate.", listOf("Recall one small thing that went okay today.", "Notice why it mattered.", "Let the moment be enough without comparison."), "What small moment would you like to remember?"),
+ DailyPractice("Ground in the present", "3 minutes", "Use your senses to reconnect with your surroundings.", listOf("Notice five things you can see.", "Notice four things you can physically feel.", "Notice three sounds.", "Notice two scents and one taste, if comfortable."), "Which sense helped you feel most present?"),
+ DailyPractice("Act in line with a value", "4 minutes", "Choose one small action that reflects something important to you.", listOf("Think of a value that matters today.", "Choose one action small enough to do today.", "Decide when or where you might do it.", "Let it be meaningful without needing to be perfect."), "What value did you choose, and what action could express it?"),
+ DailyPractice("A kinder inner voice", "3 minutes", "Respond to yourself with the respect you would offer someone you care about.", listOf("Notice one self-critical sentence.", "Remember that difficult moments happen to people.", "Rewrite the sentence in a kinder but honest way.", "Choose one supportive next step."), "What would a respectful and realistic response sound like?"),
+ DailyPractice("Listen with curiosity", "4 minutes", "Reflect on listening carefully while respecting your own needs.", listOf("Think of a recent conversation.", "Recall what the other person may have been expressing.", "Consider one open question you could ask.", "Notice one boundary or need of your own."), "How could curiosity and clear boundaries work together?")
+)
 
 private val EiPrompts = listOf(
     TopicPrompt("ei_pause", "Pause and notice", "When an emotion appears, I can usually notice what I am feeling."),
@@ -52,7 +64,7 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, journalDao: JournalEntryDao, age
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            listOf("Guided assessments", "Reflection history", "Self-discovery", "Emotional intelligence", "Emotion patterns", "Thinking patterns", "Stress & mindfulness", "Personal growth", "Weekly report", "My insights", "Support & safety", "A-Neuro Companion", "Privacy & settings").forEach { item ->
+            listOf("Guided assessments", "Reflection history", "Self-discovery", "Emotional intelligence", "Emotion patterns", "Daily practice", "Thinking patterns", "Stress & mindfulness", "Personal growth", "Weekly report", "My insights", "Support & safety", "A-Neuro Companion", "Privacy & settings").forEach { item ->
                 FilterChip(
                     selected = section == item,
                     onClick = { section = item },
@@ -72,6 +84,7 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, journalDao: JournalEntryDao, age
             "Self-discovery" -> PersonalityExploreScreen(dao, ageGroup)
             "Stress & mindfulness" -> StressMindfulnessScreen(ageGroup, stressCheckInDao)
             "Emotion patterns" -> EmotionPatternsDashboard(moodDao)
+            "Daily practice" -> DailyPsychologyPracticeScreen(ageGroup)
             "Emotional intelligence" -> TopicReflectionScreen(
                 dao = dao,
                 ageGroup = ageGroup,
@@ -324,3 +337,73 @@ private fun EmotionPatternsDashboard(moodDao: com.prhealth.psychology.data.local
 }
 
 private val ExploreTeal = Color(0xFF168F88)
+
+
+@Composable
+private fun DailyPsychologyPracticeScreen(ageGroup: String) {
+ val context = LocalContext.current
+ val preferences = remember(context) { context.getSharedPreferences("aneuro_daily_practice", android.content.Context.MODE_PRIVATE) }
+ val today = LocalDate.now()
+ val todayKey = today.toString()
+ val practice = dailyPractices[(today.toEpochDay().mod(dailyPractices.size.toLong())).toInt()]
+ var completedDates by remember(preferences) { mutableStateOf(preferences.getStringSet("completed_dates", emptySet())?.toSet() ?: emptySet()) }
+ val completedToday = todayKey in completedDates
+ val completedSet = completedDates.mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.toSet()
+ var streak = 0
+ var cursor = if (today in completedSet) today else today.minusDays(1)
+ while (cursor in completedSet) { streak++; cursor = cursor.minusDays(1) }
+ if (ageGroup != "18 years or older") {
+  Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
+   Text("Daily practice is being prepared for younger users", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = ExploreInk)
+   Spacer(Modifier.height(10.dp))
+   Text("These reflective exercises are currently available only in the adult experience while age-appropriate content and safeguarding are reviewed.", color = Color.Gray, lineHeight = 21.sp)
+  }
+  return
+ }
+ LazyColumn(Modifier.fillMaxSize().background(Color(0xFFFAF9FC)), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+  item {
+   Text("Daily psychology practice", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = ExploreInk)
+   Spacer(Modifier.height(5.dp))
+   Text("One small, practical pause for awareness and personal growth. Your practice changes each day.", color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
+  }
+  item {
+   Surface(color = ExploreMist, shape = RoundedCornerShape(18.dp)) {
+    Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+     Column { Text("CURRENT STREAK", color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold); Text("$streak \${if (streak == 1) "day" else "days"}", color = ExploreInk, fontSize = 23.sp, fontWeight = FontWeight.Bold) }
+     Column(horizontalAlignment = androidx.compose.ui.Alignment.End) { Text("TOTAL PRACTICES", color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold); Text("\${completedDates.size}", color = ExploreInk, fontSize = 23.sp, fontWeight = FontWeight.Bold) }
+    }
+   }
+  }
+  item {
+   Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(20.dp)) {
+    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+     Text("TODAY · \${practice.duration.uppercase()}", color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+     Text(practice.title, color = ExploreInk, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+     Text(practice.description, color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
+     HorizontalDivider(color = ExploreMist)
+     practice.steps.forEachIndexed { index, step ->
+      Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+       Surface(color = ExploreMist, shape = RoundedCornerShape(10.dp)) { Text("\${index + 1}", color = ExplorePurple, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) }
+       Text(step, modifier = Modifier.weight(1f), color = ExploreInk, fontSize = 13.sp, lineHeight = 19.sp)
+      }
+     }
+     HorizontalDivider(color = ExploreMist)
+     Text("A moment to reflect", color = ExploreInk, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+     Text(practice.reflection, color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
+     Button(onClick = {
+      completedDates = if (completedToday) completedDates - todayKey else completedDates + todayKey
+      preferences.edit().putStringSet("completed_dates", completedDates.toSet()).apply()
+     }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+      Text(if (completedToday) "Completed today · Undo" else "Mark today's practice complete")
+     }
+     if (completedToday) Text("Nice work making space for yourself today. You can return tomorrow; there is no need to keep a perfect streak.", color = ExplorePurple, fontSize = 12.sp, lineHeight = 18.sp)
+    }
+   }
+  }
+  item {
+   Surface(color = ExploreMist, shape = RoundedCornerShape(16.dp)) {
+    Text("Practices are optional educational self-reflection activities, not therapy, diagnosis or treatment. Skip or stop any exercise that feels uncomfortable. A missed day is okay; your wellbeing matters more than a streak.", modifier = Modifier.padding(15.dp), color = ExploreInk, fontSize = 12.sp, lineHeight = 18.sp)
+   }
+  }
+ }
+}
