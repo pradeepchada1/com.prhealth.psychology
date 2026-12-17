@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.prhealth.psychology.data.local.MoodEntryDao
 import com.prhealth.psychology.data.local.StressCheckInDao
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -31,13 +32,21 @@ fun PersonalInsightsScreen(
     val moods by moodDao.observeAll().collectAsState(initial = emptyList())
     val stresses by stressDao.observeAll().collectAsState(initial = emptyList())
     val adult = ageGroup == "18 years or older"
-    val cutoff = remember {
-        LocalDate.now().minusDays(29).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-    }
-    val recentMoods = moods.filter { it.createdAtEpochMillis >= cutoff }
-    val recentStress = stresses.filter { it.createdAtEpochMillis >= cutoff }
+    var selectedRange by remember { mutableIntStateOf(30) }
+    val now = System.currentTimeMillis()
+    val rangeMillis = selectedRange.toLong() * 24L * 60L * 60L * 1000L
+    val cutoff = now - rangeMillis
+    val previousStart = cutoff - rangeMillis
+    val recentMoods = moods.filter { it.createdAtEpochMillis in cutoff..now }
+    val recentStress = stresses.filter { it.createdAtEpochMillis in cutoff..now }
+    val previousMoods = moods.filter { it.createdAtEpochMillis >= previousStart && it.createdAtEpochMillis < cutoff }
+    val previousStress = stresses.filter { it.createdAtEpochMillis >= previousStart && it.createdAtEpochMillis < cutoff }
     val moodAverage = recentMoods.takeIf { it.isNotEmpty() }?.map { it.intensity }?.average()
     val stressAverage = recentStress.takeIf { it.isNotEmpty() }?.map { it.level }?.average()
+    val previousMoodAverage = previousMoods.takeIf { it.isNotEmpty() }?.map { it.intensity }?.average()
+    val previousStressAverage = previousStress.takeIf { it.isNotEmpty() }?.map { it.level }?.average()
+    val moodChange = comparisonText(moodAverage, previousMoodAverage)
+    val stressChange = comparisonText(stressAverage, previousStressAverage)
     val emotionCounts = recentMoods.flatMap { it.emotions.split("|").filter(String::isNotBlank) }
         .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(5)
     val today = LocalDate.now()
@@ -75,7 +84,20 @@ fun PersonalInsightsScreen(
     ) {
         item {
             Text("Your personal insights", color = InsightInk, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-            Text("A simple view of the records you chose to save over the last 30 days.", color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
+            Text("Explore the check-ins you chose to save. Select a period to review your own records.", color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
+        }
+        item {
+            Surface(color = InsightMist, shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("INSIGHT PERIOD", color = InsightPurple, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        listOf(7, 30, 90).forEach { days ->
+                            FilterChip(selected = selectedRange == days, onClick = { selectedRange = days }, label = { Text("$days days") })
+                        }
+                    }
+                    Text("Compared with the preceding $selectedRange days. Only saved entries are included.", color = InsightInk, fontSize = 11.sp)
+                }
+            }
         }
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -89,11 +111,14 @@ fun PersonalInsightsScreen(
                     Text("YOUR SELF-RATINGS", color = InsightPurple, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                     Text("Average mood intensity", color = InsightInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     Text(moodAverage?.let { "${String.format("%.1f", it)} / 5" } ?: "No mood ratings yet", color = InsightInk, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                    if (moodAverage != null) LinearProgressIndicator(progress = { (moodAverage / 5.0).toFloat() }, modifier = Modifier.fillMaxWidth(), color = InsightTeal)
+                    if (moodAverage != null) LinearProgressIndicator(progress = { (moodAverage / 5.0).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = InsightTeal)
+                    Text("Compared with previous period: $moodChange", color = Color.Gray, fontSize = 11.sp)
                     Divider()
                     Text("Average stress intensity", color = InsightInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     Text(stressAverage?.let { "${String.format("%.1f", it)} / 5" } ?: "No stress ratings yet", color = InsightInk, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                    if (stressAverage != null) LinearProgressIndicator(progress = { (stressAverage / 5.0).toFloat() }, modifier = Modifier.fillMaxWidth(), color = InsightPurple)
+                    if (stressAverage != null) LinearProgressIndicator(progress = { (stressAverage / 5.0).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = InsightPurple)
+                    Text("Compared with previous period: $stressChange", color = Color.Gray, fontSize = 11.sp)
+                    Text("A difference describes your recorded ratings only; it is not a clinical interpretation.", color = Color.Gray, fontSize = 10.sp, lineHeight = 15.sp)
                 }
             }
         }
@@ -112,7 +137,7 @@ fun PersonalInsightsScreen(
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text("Mood", color = InsightTeal, fontSize = 10.sp, modifier = Modifier.width(42.dp))
                                     LinearProgressIndicator(
-                                        progress = { (day.moodAverage / 5.0).toFloat() },
+                                        progress = { (day.moodAverage / 5.0).toFloat().coerceIn(0f, 1f) },
                                         modifier = Modifier.weight(1f).height(7.dp),
                                         color = InsightTeal
                                     )
@@ -123,7 +148,7 @@ fun PersonalInsightsScreen(
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text("Stress", color = InsightPurple, fontSize = 10.sp, modifier = Modifier.width(42.dp))
                                     LinearProgressIndicator(
-                                        progress = { (day.stressAverage / 5.0).toFloat() },
+                                        progress = { (day.stressAverage / 5.0).toFloat().coerceIn(0f, 1f) },
                                         modifier = Modifier.weight(1f).height(7.dp),
                                         color = InsightPurple
                                     )
@@ -166,6 +191,14 @@ fun PersonalInsightsScreen(
             }
         }
     }
+}
+
+private fun comparisonText(current: Double?, previous: Double?): String {
+    if (current == null) return "not enough current-period entries"
+    if (previous == null) return "no previous-period data"
+    val difference = current - previous
+    val prefix = if (difference > 0) "+" else ""
+    return "$prefix${String.format("%.1f", difference)} points"
 }
 
 private data class DailyInsight(
