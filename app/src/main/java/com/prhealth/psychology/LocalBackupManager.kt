@@ -170,6 +170,14 @@ object LocalBackupManager {
         }
         val preferenceNames = listOf("aneuro_habit_checkins", "aneuro_daily_practice", "aneuro_learning_progress")
         val localPreferences = root.optJSONObject("localPreferences")
+        if (root.optInt("schemaVersion") >= 2) {
+            require(localPreferences != null) { "Backup is incomplete: local settings section is missing." }
+            preferenceNames.forEach { name ->
+                require(localPreferences.has(name) && localPreferences.optJSONObject(name) != null) {
+                    "Backup is incomplete: local settings group $name is missing."
+                }
+            }
+        }
         val preferenceCounts = preferenceNames.associateWith { name ->
             localPreferences?.optJSONObject(name)?.length() ?: 0
         }
