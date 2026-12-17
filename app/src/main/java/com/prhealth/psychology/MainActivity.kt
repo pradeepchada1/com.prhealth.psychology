@@ -103,14 +103,27 @@ private fun ManoviraApp(
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     var backupStatus by remember { mutableStateOf("") }
+    val backupHistoryPrefs = remember(context) { context.getSharedPreferences("aneuro_backup_history", Context.MODE_PRIVATE) }
+    var backupHistoryJson by remember { mutableStateOf(backupHistoryPrefs.getString("events", "[]") ?: "[]") }
+    fun recordBackupEvent(action: String, detail: String) {
+        val events = runCatching { org.json.JSONArray(backupHistoryJson) }.getOrElse { org.json.JSONArray() }
+        val updated = org.json.JSONArray().apply {
+            put(org.json.JSONObject().put("action", action).put("detail", detail).put("at", System.currentTimeMillis()))
+            for (index in 0 until minOf(events.length(), 19)) events.optJSONObject(index)?.let { put(it) }
+        }
+        backupHistoryJson = updated.toString()
+        backupHistoryPrefs.edit().putString("events", backupHistoryJson).apply()
+    }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) scope.launch {
             backupStatus = "Creating backup…"
             try {
                 LocalBackupManager.exportTo(context, database, uri)
                 backupStatus = "Backup created successfully. Keep the JSON file somewhere safe."
+                recordBackupEvent("Backup created", "Export completed")
             } catch (error: Exception) {
                 backupStatus = "Backup failed: ${error.message ?: "Unable to write the file."}"
+                recordBackupEvent("Backup failed", "Export did not complete")
             }
         }
     }
@@ -122,8 +135,10 @@ private fun ManoviraApp(
                 backupStatus = "Backup verified again: ${verified.totalRecords} records. Restoring…"
                 val count = LocalBackupManager.restoreFrom(context, database, uri)
                 backupStatus = "Restore complete. $count records were restored. Existing app records were replaced."
+                recordBackupEvent("Restore completed", "$count records restored")
             } catch (error: Exception) {
                 backupStatus = "Restore failed. No records were changed. ${error.message ?: "The file could not be read."}"
+                recordBackupEvent("Restore failed", "No records were changed")
             }
         }
     }
@@ -134,8 +149,10 @@ private fun ManoviraApp(
                 val summary = LocalBackupManager.validateBackup(context, uri)
                 val date = java.text.DateFormat.getDateTimeInstance().format(java.util.Date(summary.exportedAtEpochMillis))
                 backupStatus = "Backup looks structurally valid. ${summary.totalRecords} records across ${summary.recordCounts.size} data groups · Exported $date. No app data was changed."
+                recordBackupEvent("Backup validated", "${summary.totalRecords} records · $date")
             } catch (error: Exception) {
                 backupStatus = "Validation failed: ${error.message ?: "The file could not be checked."} No app data was changed."
+                recordBackupEvent("Validation failed", "Backup was not accepted")
             }
         }
     }
@@ -214,7 +231,7 @@ private fun ManoviraApp(
             }, onValidateBackup = {
                 backupStatus = ""
                 validateLauncher.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
-            }, backupStatus = backupStatus)
+            }, backupStatus = backupStatus, backupHistoryJson = backupHistoryJson)
             3 -> LearningLibraryScreen(padding)
             else -> SleepWellbeingScreen(sleepDao)
         }
