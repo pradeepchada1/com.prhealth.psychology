@@ -18,7 +18,7 @@ private val PrivacyPurple = Color(0xFF7052A3)
 private val PrivacyLavender = Color(0xFFEDE7F6)
 
 @Composable
-fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: (String) -> Unit, onImportBackup: (String) -> Unit, onValidateBackup: (String) -> Unit, backupStatus: String, backupHistoryJson: String) {
+fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: (String) -> Unit, onImportBackup: (String) -> Unit, onValidateBackup: (String) -> Unit, backupStatus: String, backupHistoryJson: String, currentLanguage: String = "English", onLanguageChange: (String) -> Unit = {}) {
     var showExportPasswordDialog by remember { mutableStateOf(false) }
     var showValidatePasswordDialog by remember { mutableStateOf(false) }
     var showRestorePasswordDialog by remember { mutableStateOf(false) }
@@ -53,6 +53,18 @@ fun PrivacySettingsScreen(onDeleteAll: () -> Unit, onExportBackup: (String) -> U
     ) {
         Text("Privacy & settings", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = PrivacyInk)
         Text("Understand how your information is handled on this device.", color = Color.Gray, fontSize = 13.sp)
+        Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("App language", color = PrivacyInk, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text("Change your preferred language anytime. Your setup and saved reflections will be kept.", color = Color.Gray, fontSize = 12.sp, lineHeight = 17.sp)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("English", "తెలుగు", "हिन्दी").forEach { option ->
+                        FilterChip(selected = currentLanguage == option, onClick = { if (currentLanguage != option) onLanguageChange(option) }, label = { Text(option) })
+                    }
+                }
+                Text("Selected: $currentLanguage", color = PrivacyPurple, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
         Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
             Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Text("Designed for offline use", color = PrivacyPurple, fontWeight = FontWeight.Bold)
