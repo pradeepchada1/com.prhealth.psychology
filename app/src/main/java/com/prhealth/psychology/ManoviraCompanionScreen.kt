@@ -62,6 +62,7 @@ fun ManoviraCompanionScreen(journalDao: JournalEntryDao, ageGroup: String) {
     var editBody by remember { mutableStateOf("") }
     var historyQuery by remember { mutableStateOf("") }
     var historyRange by remember { mutableStateOf("All") }
+    var historySort by remember { mutableStateOf("Newest first") }
     val theme = CompanionThemes.first { it.name == themeName }
     val prompt = theme.prompts[promptIndex % theme.prompts.size]
 
@@ -168,6 +169,15 @@ fun ManoviraCompanionScreen(journalDao: JournalEntryDao, ageGroup: String) {
                     )
                 }
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("Newest first", "Oldest first").forEach { sort ->
+                    FilterChip(
+                        selected = historySort == sort,
+                        onClick = { historySort = sort },
+                        label = { Text(sort) }
+                    )
+                }
+            }
         }
         val now = System.currentTimeMillis()
         val todayStart = java.util.Calendar.getInstance().apply {
@@ -183,11 +193,23 @@ fun ManoviraCompanionScreen(journalDao: JournalEntryDao, ageGroup: String) {
             else -> Long.MIN_VALUE
         }
         val allSaved = entries.filter { it.entryType == "COMPANION" }
-        val saved = allSaved.filter { entry ->
+        val filteredSaved = allSaved.filter { entry ->
             val matchesText = historyQuery.isBlank() ||
                 entry.title.contains(historyQuery.trim(), ignoreCase = true) ||
                 entry.body.contains(historyQuery.trim(), ignoreCase = true)
             matchesText && entry.updatedAtEpochMillis >= cutoff
+        }
+        val saved = if (historySort == "Newest first") {
+            filteredSaved.sortedByDescending { it.updatedAtEpochMillis }
+        } else {
+            filteredSaved.sortedBy { it.updatedAtEpochMillis }
+        }
+        item {
+            Text(
+                "${saved.size} of ${allSaved.size} saved reflections",
+                color = Color.Gray,
+                fontSize = 11.sp
+            )
         }
         if (allSaved.isEmpty()) {
             item { Text("Your saved reflections will appear here. Nothing is shared or uploaded.", color = Color.Gray, fontSize = 12.sp) }
