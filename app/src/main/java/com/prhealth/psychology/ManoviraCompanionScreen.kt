@@ -60,6 +60,7 @@ fun ManoviraCompanionScreen(journalDao: JournalEntryDao, ageGroup: String) {
     var status by remember { mutableStateOf("") }
     var isSaving by remember { mutableStateOf(false) }
     var editingEntry by remember { mutableStateOf<JournalEntryEntity?>(null) }
+    var deletingEntry by remember { mutableStateOf<JournalEntryEntity?>(null) }
     var editBody by remember { mutableStateOf("") }
     var historyQuery by remember { mutableStateOf("") }
     var historyRange by remember { mutableStateOf("All") }
@@ -263,7 +264,7 @@ fun ManoviraCompanionScreen(journalDao: JournalEntryDao, ageGroup: String) {
                         Text(entry.body, color = CompanionInk, fontSize = 12.sp, lineHeight = 18.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = { editingEntry = entry; editBody = entry.body }) { Text("Edit") }
-                            TextButton(onClick = { scope.launch { journalDao.deleteById(entry.id) } }) { Text("Delete") }
+                            TextButton(onClick = { deletingEntry = entry }) { Text("Delete") }
                         }
                     }
                 }
@@ -272,6 +273,33 @@ fun ManoviraCompanionScreen(journalDao: JournalEntryDao, ageGroup: String) {
         item {
             Text("If you feel unsafe or need urgent help, use Support & safety for appropriate support resources. This screen is not monitored for emergencies.", color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
         }
+    }
+
+    deletingEntry?.let { entry ->
+        AlertDialog(
+            onDismissRequest = { deletingEntry = null },
+            title = { Text("Delete this reflection?") },
+            text = { Text("This permanently removes this saved reflection from this device. This action cannot be undone.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        scope.launch {
+                            try {
+                                journalDao.deleteById(entry.id)
+                                status = "Reflection deleted from this device."
+                            } catch (_: Exception) {
+                                status = "Could not delete this reflection. Please try again."
+                            } finally {
+                                deletingEntry = null
+                            }
+                        }
+                    }
+                ) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { deletingEntry = null }) { Text("Cancel") }
+            }
+        )
     }
 
     editingEntry?.let { entry ->
