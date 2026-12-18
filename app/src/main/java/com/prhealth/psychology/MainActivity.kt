@@ -417,6 +417,8 @@ private fun HomeScreen(
     onEmotionalWellbeing: () -> Unit, onLibrary: () -> Unit
 ) {
     val moodEntries by moodDao.observeAll().collectAsState(initial = emptyList())
+    var gentleOpen by remember { mutableStateOf(false) }
+    var gentleChoice by remember { mutableIntStateOf(-1) }
     val sleepEntries by sleepDao.observeAll().collectAsState(initial = emptyList())
     val stressEntries by stressDao.observeAll().collectAsState(initial = emptyList())
     val growthGoals by growthGoalDao.observeAll().collectAsState(initial = emptyList())
@@ -452,6 +454,16 @@ private fun HomeScreen(
                 Column(Modifier.padding(start = 12.dp)) {
                     Text("A-Neuro", color = BrandPurple, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                     Text("Psychology, Self-Discovery & Wellness", color = Color.Gray, fontSize = 11.sp)
+                }
+            }
+        }
+        item {
+            Card(onClick = { gentleChoice = -1; gentleOpen = true }, colors = CardDefaults.cardColors(containerColor = Color(0xFFF0EAF8)), shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text(uiText(language, "A GENTLER WAY TO BEGIN", "సున్నితంగా ప్రారంభిద్దాం", "एक आसान शुरुआत"), color = BrandPurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(uiText(language, "What would feel helpful today?", "ఈ రోజు మీకు ఏది సహాయకరంగా ఉంటుంది?", "आज आपको किस चीज़ से मदद मिलेगी?"), color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    Text(uiText(language, "No forms, no pressure and no need to explain. Choose one small step, or simply leave.", "ఫారమ్‌లు అవసరం లేదు, ఒత్తిడి లేదు, వివరించాల్సిన అవసరం లేదు. ఒక చిన్న అడుగు ఎంచుకోండి లేదా అలాగే వదిలేయండి.", "कोई फ़ॉर्म नहीं, कोई दबाव नहीं और कुछ समझाने की ज़रूरत नहीं। एक छोटा कदम चुनें या बस छोड़ दें।"), color = Color.Gray, fontSize = 12.sp)
+                    Text(uiText(language, "Start gently  →", "సున్నితంగా ప్రారంభించండి  →", "आसानी से शुरू करें  →"), color = BrandPurple, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -529,6 +541,25 @@ private fun HomeScreen(
                 modifier = Modifier.padding(vertical = 8.dp)
             )
         }
+    }
+    if (gentleOpen) {
+        val choices = listOf("I just want to check how I feel.", "I need some emotional support.", "I want to understand myself better.", "I want to explore my mental wellbeing.")
+        AlertDialog(
+            onDismissRequest = { gentleOpen = false },
+            title = { Text(uiText(language, "What would feel helpful today?", "ఈ రోజు మీకు ఏది సహాయకరంగా ఉంటుంది?", "आज आपको किस चीज़ से मदद मिलेगी?")) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(uiText(language, "Choose only what feels right. You can stop at any time. No details are required.", "మీకు సరైనదనిపించినదే ఎంచుకోండి. ఎప్పుడైనా ఆపవచ్చు. వివరాలు అవసరం లేదు.", "जो सही लगे वही चुनें। आप कभी भी रुक सकते हैं। कोई विवरण ज़रूरी नहीं है।"), color = Color.Gray, fontSize = 12.sp)
+                    choices.forEachIndexed { index, choice ->
+                        OutlinedButton(onClick = { gentleChoice = index }, modifier = Modifier.fillMaxWidth()) { Text(choice, fontSize = 12.sp) }
+                    }
+                    if (gentleChoice >= 0) Text(uiText(language, "You do not have to complete anything today. One breath, a little rest, or talking with someone you trust can be enough.", "ఈ రోజు ఏదీ పూర్తి చేయాల్సిన అవసరం లేదు. ఒకసారి నెమ్మదిగా శ్వాస తీసుకోవడం, కొంత విశ్రాంతి లేదా నమ్మకమైన వ్యక్తితో మాట్లాడటం సరిపోవచ్చు.", "आज कुछ भी पूरा करना ज़रूरी नहीं। एक साँस, थोड़ा आराम या किसी भरोसेमंद व्यक्ति से बात करना भी काफ़ी हो सकता है।"), color = BrandPurple, fontSize = 12.sp)
+                }
+            },
+            confirmButton = { if (gentleChoice >= 0) TextButton(onClick = { gentleOpen = false; when (gentleChoice) { 0 -> onMood(); 1 -> onEmotionalWellbeing(); 2 -> onSelfDiscovery(); else -> onEmotionalWellbeing() } }) { Text(uiText(language, "Continue", "కొనసాగించండి", "आगे बढ़ें")) } },
+            dismissButton = { TextButton(onClick = { gentleOpen = false }) { Text(uiText(language, "Not now", "ఇప్పుడు వద్దు", "अभी नहीं")) } },
+            containerColor = Color.White
+        )
     }
 }
 
