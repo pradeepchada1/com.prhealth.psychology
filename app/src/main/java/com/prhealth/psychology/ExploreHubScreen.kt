@@ -110,7 +110,7 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, journalDao: JournalEntryDao, age
             "My recommendations" -> PersonalizedWellnessRecommendationsScreen(ageGroup, moodDao, stressCheckInDao, sleepDao) { section = it; onSectionChange(it) }
             "Weekly personal summary" -> PersonalizedWeeklySummaryScreen(ageGroup, moodDao, stressCheckInDao, sleepDao, dao)
             "Monthly wellness report" -> MonthlyWellnessReportScreen(ageGroup, moodDao, stressCheckInDao, sleepDao, dao, currentLanguage)
-            "Wellness goals dashboard" -> WellnessGoalsDashboardScreen(ageGroup, growthGoalDao, moodDao, stressCheckInDao, sleepDao)
+            "Wellness goals dashboard" -> WellnessGoalsDashboardScreen(ageGroup, growthGoalDao, moodDao, stressCheckInDao, sleepDao, currentLanguage)
             "Personal wellness timeline" -> PersonalWellnessTimelineScreen(moodDao, stressCheckInDao, sleepDao, dao, journalDao, growthGoalDao)
             "Daily practice" -> DailyPsychologyPracticeScreen(ageGroup)
             "Emotional intelligence" -> TopicReflectionScreen(
