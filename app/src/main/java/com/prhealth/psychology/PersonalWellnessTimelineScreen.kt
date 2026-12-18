@@ -26,6 +26,39 @@ private data class WellnessTimelineEvent(
     val detail: String
 )
 
+private fun timelineText(language: String, value: String): String = when (value) {
+    "Your wellness timeline" -> uiText(language, value, "మీ శ్రేయస్సు కాలక్రమం", "आपकी कल्याण समयरेखा")
+    "A chronological view of the moments and progress you chose to record." -> uiText(language, value, "మీరు నమోదు చేసిన అనుభవాలు మరియు పురోగతిని కాలక్రమంలో చూడండి.", "आपके दर्ज किए गए अनुभवों और प्रगति का क्रमवार दृश्य।")
+    "TIME PERIOD" -> uiText(language, value, "కాల వ్యవధి", "समय अवधि")
+    "7 days" -> uiText(language, value, "7 రోజులు", "7 दिन")
+    "30 days" -> uiText(language, value, "30 రోజులు", "30 दिन")
+    "All time" -> uiText(language, value, "మొత్తం కాలం", "पूरा समय")
+    "recorded moments" -> uiText(language, value, "నమోదైన సందర్భాలు", "दर्ज किए गए पल")
+    "Your timeline will grow with you" -> uiText(language, value, "మీ నమోదులతో మీ కాలక్రమం పెరుగుతుంది", "आपकी समयरेखा आपके साथ बढ़ेगी")
+    "When you save mood or stress check-ins, sleep logs, reflections, journal entries, goals or daily practices, they will appear here." -> uiText(language, value, "మూడ్ లేదా ఒత్తిడి నమోదు, నిద్ర వివరాలు, ఆలోచనలు, జర్నల్, లక్ష్యాలు లేదా రోజువారీ అభ్యాసాలను సేవ్ చేస్తే అవి ఇక్కడ కనిపిస్తాయి.", "मूड या तनाव चेक-इन, नींद लॉग, चिंतन, जर्नल, लक्ष्य या दैनिक अभ्यास सहेजने पर वे यहाँ दिखाई देंगे।")
+    "This timeline brings together existing on-device records. It does not interpret events, infer causes or provide a mental-health assessment. Your entries remain on this device." -> uiText(language, value, "ఈ కాలక్రమం పరికరంలో ఉన్న నమోదులను మాత్రమే చూపిస్తుంది. ఇది సంఘటనలకు అర్థం చెప్పదు, కారణాలను ఊహించదు లేదా మానసిక ఆరోగ్య అంచనా ఇవ్వదు. మీ నమోదులు ఈ పరికరంలోనే ఉంటాయి.", "यह समयरेखा डिवाइस पर मौजूद रिकॉर्ड को एक साथ दिखाती है। यह घटनाओं की व्याख्या, कारणों का अनुमान या मानसिक स्वास्थ्य आकलन नहीं करती। आपकी प्रविष्टियाँ इसी डिवाइस पर रहती हैं।")
+    "Mood" -> uiText(language, value, "మూడ్", "मूड")
+    "Stress" -> uiText(language, value, "ఒత్తిడి", "तनाव")
+    "Sleep" -> uiText(language, value, "నిద్ర", "नींद")
+    "Reflection" -> uiText(language, value, "ఆత్మపరిశీలన", "चिंतन")
+    "Journal" -> uiText(language, value, "జర్నల్", "जर्नल")
+    "Growth" -> uiText(language, value, "ఎదుగుదల", "विकास")
+    "Milestone" -> uiText(language, value, "మైలురాయి", "उपलब्धि")
+    "Practice" -> uiText(language, value, "అభ్యాసం", "अभ्यास")
+    "Mood check-in" -> uiText(language, value, "మూడ్ నమోదు", "मूड चेक-इन")
+    "Stress check-in" -> uiText(language, value, "ఒత్తిడి నమోదు", "तनाव चेक-इन")
+    "Sleep log" -> uiText(language, value, "నిద్ర నమోదు", "नींद लॉग")
+    "Strengths Explorer" -> uiText(language, value, "బలాల అన్వేషణ", "ताकत की खोज")
+    "Personal Values" -> uiText(language, value, "వ్యక్తిగత విలువలు", "व्यक्तिगत मूल्य")
+    "Confidence & Self-esteem" -> uiText(language, value, "ఆత్మవిశ్వాసం & ఆత్మగౌరవం", "आत्मविश्वास और आत्मसम्मान")
+    "Emotional intelligence reflection" -> uiText(language, value, "భావోద్వేగ అవగాహన ఆత్మపరిశీలన", "भावनात्मक समझ चिंतन")
+    "Thinking patterns reflection" -> uiText(language, value, "ఆలోచనా విధానాల ఆత్మపరిశీలన", "सोच के पैटर्न पर चिंतन")
+    "Guided reflection" -> uiText(language, value, "మార్గదర్శక ఆత్మపరిశీలన", "निर्देशित चिंतन")
+    "Daily psychology practice" -> uiText(language, value, "రోజువారీ మనోవిజ్ఞాన అభ్యాసం", "दैनिक मनोविज्ञान अभ्यास")
+    "Journal entry" -> uiText(language, value, "జర్నల్ నమోదు", "जर्नल प्रविष्टि")
+    else -> value
+}
+
 @Composable
 fun PersonalWellnessTimelineScreen(
     moodDao: MoodEntryDao,
@@ -33,7 +66,8 @@ fun PersonalWellnessTimelineScreen(
     sleepDao: SleepLogDao,
     reflectionDao: ReflectionSessionDao,
     journalDao: JournalEntryDao,
-    growthGoalDao: GrowthGoalDao
+    growthGoalDao: GrowthGoalDao,
+    language: String = "English"
 ) {
     val moods by moodDao.observeAll().collectAsState(initial = emptyList())
     val stresses by stressDao.observeAll().collectAsState(initial = emptyList())
@@ -103,19 +137,19 @@ fun PersonalWellnessTimelineScreen(
             verticalArrangement = Arrangement.spacedBy(11.dp)
         ) {
             item {
-                Text("Your wellness timeline", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17243B))
-                Text("A chronological view of the moments and progress you chose to record.", color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
+                Text(timelineText(language, "Your wellness timeline"), fontSize = 25.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17243B))
+                Text(timelineText(language, "A chronological view of the moments and progress you chose to record."), color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
             }
             item {
                 Surface(color = Color(0xFFEDE7F6), shape = RoundedCornerShape(17.dp)) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("TIME PERIOD", color = Color(0xFF7052A3), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(timelineText(language, "TIME PERIOD"), color = Color(0xFF7052A3), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                             listOf("7 days", "30 days", "All time").forEach { option ->
-                                FilterChip(selected = range == option, onClick = { range = option }, label = { Text(option, fontSize = 11.sp) })
+                                FilterChip(selected = range == option, onClick = { range = option }, label = { Text(timelineText(language, option), fontSize = 11.sp) })
                             }
                         }
-                        Text("${events.size} recorded moments", color = Color(0xFF17243B), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        Text("${events.size} ${timelineText(language, "recorded moments")}", color = Color(0xFF17243B), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     }
                 }
             }
@@ -123,8 +157,8 @@ fun PersonalWellnessTimelineScreen(
                 item {
                     Surface(color = Color.White, shape = RoundedCornerShape(17.dp)) {
                         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("Your timeline will grow with you", color = Color(0xFF17243B), fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                            Text("When you save mood or stress check-ins, sleep logs, reflections, journal entries, goals or daily practices, they will appear here.", color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
+                            Text(timelineText(language, "Your timeline will grow with you"), color = Color(0xFF17243B), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                            Text(timelineText(language, "When you save mood or stress check-ins, sleep logs, reflections, journal entries, goals or daily practices, they will appear here."), color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
                         }
                     }
                 }
@@ -146,7 +180,7 @@ fun PersonalWellnessTimelineScreen(
             }
             item {
                 Surface(color = Color(0xFFEAF5F4), shape = RoundedCornerShape(15.dp)) {
-                    Text("This timeline brings together existing on-device records. It does not interpret events, infer causes or provide a mental-health assessment. Your entries remain on this device.", Modifier.padding(14.dp), color = Color(0xFF17243B), fontSize = 11.sp, lineHeight = 17.sp)
+                    Text(timelineText(language, "This timeline brings together existing on-device records. It does not interpret events, infer causes or provide a mental-health assessment. Your entries remain on this device."), Modifier.padding(14.dp), color = Color(0xFF17243B), fontSize = 11.sp, lineHeight = 17.sp)
                 }
             }
         }
