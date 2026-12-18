@@ -26,6 +26,29 @@ private val ExploreInk = Color(0xFF17243B)
 private val ExplorePurple = Color(0xFF7052A3)
 private val ExploreMist = Color(0xFFEDE7F6)
 
+private fun exploreNavLabel(language: String, value: String): String = when (value) {
+    "Guided assessments" -> uiText(language, value, "మార్గదర్శక స్వీయ అంచనాలు", "निर्देशित आत्म-चिंतन")
+    "Reflection history" -> uiText(language, value, "ఆలోచనల చరిత్ర", "चिंतन इतिहास")
+    "Self-discovery" -> uiText(language, value, "స్వీయ అవగాహన", "आत्म-खोज")
+    "Emotional intelligence" -> uiText(language, value, "భావోద్వేగ అవగాహన", "भावनात्मक समझ")
+    "Emotion patterns" -> uiText(language, value, "భావోద్వేగ నమూనాలు", "भावनाओं के पैटर्न")
+    "My recommendations" -> uiText(language, value, "నా సూచనలు", "मेरे सुझाव")
+    "Weekly personal summary" -> uiText(language, value, "వారపు వ్యక్తిగత సారాంశం", "साप्ताहिक व्यक्तिगत सारांश")
+    "Monthly wellness report" -> uiText(language, value, "నెలవారీ శ్రేయస్సు నివేదిక", "मासिक कल्याण रिपोर्ट")
+    "Wellness goals dashboard" -> uiText(language, value, "శ్రేయస్సు లక్ష్యాలు", "कल्याण लक्ष्य")
+    "Personal wellness timeline" -> uiText(language, value, "నా శ్రేయస్సు ప్రయాణం", "मेरी कल्याण यात्रा")
+    "Daily practice" -> uiText(language, value, "రోజువారీ అభ్యాసం", "दैनिक अभ्यास")
+    "Thinking patterns" -> uiText(language, value, "ఆలోచనా విధానాలు", "सोच के पैटर्न")
+    "Stress & mindfulness" -> uiText(language, value, "ఒత్తిడి & మైండ్‌ఫుల్‌నెస్", "तनाव और सजगता")
+    "Personal growth" -> uiText(language, value, "వ్యక్తిగత ఎదుగుదల", "व्यक्तिगत विकास")
+    "Weekly report" -> uiText(language, value, "వారపు నివేదిక", "साप्ताहिक रिपोर्ट")
+    "My insights" -> uiText(language, value, "నా విశ్లేషణలు", "मेरी जानकारी")
+    "Support & safety" -> uiText(language, value, "సహాయం & భద్రత", "सहायता और सुरक्षा")
+    "A-Neuro Companion" -> uiText(language, value, "A-Neuro సహాయకుడు", "A-Neuro साथी")
+    "Privacy & settings" -> uiText(language, value, "గోప్యత & సెట్టింగ్‌లు", "गोपनीयता और सेटिंग")
+    else -> value
+}
+
 private data class TopicPrompt(val id: String, val heading: String, val prompt: String)
 private data class DailyPractice(val title: String, val duration: String, val description: String, val steps: List<String>, val reflection: String)
 private val dailyPractices = listOf(
@@ -68,7 +91,7 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, journalDao: JournalEntryDao, age
                 FilterChip(
                     selected = section == item,
                     onClick = { section = item; onSectionChange(item) },
-                    label = { Text(item, fontSize = 10.sp) }
+                    label = { Text(exploreNavLabel(currentLanguage, item), fontSize = 10.sp) }
                 )
             }
         }
@@ -97,7 +120,8 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, journalDao: JournalEntryDao, age
                 subtitle = "Build awareness of feelings, empathy and thoughtful responses.",
                 activityId = "emotional-awareness-reflection-v1",
                 prompts = EiPrompts,
-                note = "Emotional intelligence is a broad topic. This activity is a set of personal reflection prompts, not a measure of emotional intelligence or a judgement of your ability."
+                note = "Emotional intelligence is a broad topic. This activity is a set of personal reflection prompts, not a measure of emotional intelligence or a judgement of your ability.",
+                language = currentLanguage
             )
             else -> TopicReflectionScreen(
                 dao = dao,
@@ -106,7 +130,8 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, journalDao: JournalEntryDao, age
                 subtitle = "Explore how you interpret situations and consider different perspectives.",
                 activityId = "thinking-patterns-reflection-v1",
                 prompts = ThinkingPrompts,
-                note = "Everyone has different ways of thinking. These prompts are for curiosity and learning; they do not identify cognitive distortions, assess mental health or determine whether a thought is correct."
+                note = "Everyone has different ways of thinking. These prompts are for curiosity and learning; they do not identify cognitive distortions, assess mental health or determine whether a thought is correct.",
+                language = currentLanguage
             )
         }
     }
@@ -120,7 +145,8 @@ private fun TopicReflectionScreen(
     subtitle: String,
     activityId: String,
     prompts: List<TopicPrompt>,
-    note: String
+    note: String,
+    language: String = "English"
 ) {
     val sessions by dao.observeAll().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
@@ -131,24 +157,24 @@ private fun TopicReflectionScreen(
 
     if (!adult) {
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
-            Text("Youth-specific content is in development", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = ExploreInk)
+            Text(uiText(language, "Youth-specific content is in development", "యువత కోసం ప్రత్యేక కంటెంట్ అభివృద్ధిలో ఉంది", "युवाओं के लिए विशेष सामग्री तैयार की जा रही है"), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = ExploreInk)
             Spacer(Modifier.height(10.dp))
-            Text("This reflection is not enabled for your age group yet. Youth activities need specialist safeguarding, age-appropriate content and review before activation.", color = Color.Gray, lineHeight = 21.sp)
+            Text(uiText(language, "This reflection is not enabled for your age group yet. Youth activities need specialist safeguarding, age-appropriate content and review before activation.", "మీ వయస్సు వర్గానికి ఈ అభ్యాసం ఇంకా అందుబాటులో లేదు. యువత కోసం కార్యకలాపాలు ప్రారంభించే ముందు నిపుణుల భద్రతా సమీక్ష మరియు వయస్సుకు తగిన కంటెంట్ అవసరం.", "यह चिंतन अभी आपके आयु वर्ग के लिए उपलब्ध नहीं है। युवाओं की गतिविधियों के लिए विशेषज्ञ सुरक्षा समीक्षा और आयु-अनुकूल सामग्री आवश्यक है।"), color = Color.Gray, lineHeight = 21.sp)
         }
         return
     }
 
     if (result.isNotBlank()) {
         Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.Center) {
-            Text("Your reflection", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = ExploreInk)
+            Text(uiText(language, "Your reflection", "మీ ఆలోచన", "आपका चिंतन"), fontSize = 25.sp, fontWeight = FontWeight.Bold, color = ExploreInk)
             Spacer(Modifier.height(14.dp))
             Surface(color = ExploreMist, shape = RoundedCornerShape(20.dp)) {
                 Text(result, Modifier.padding(18.dp), color = ExploreInk, lineHeight = 22.sp)
             }
             Spacer(Modifier.height(12.dp))
-            Text("This summary describes your selections in this activity only. It is not a score, diagnosis or validated assessment.", color = Color.Gray, fontSize = 12.sp, lineHeight = 18.sp)
+            Text(uiText(language, "This summary describes your selections in this activity only. It is not a score, diagnosis or validated assessment.", "ఈ సారాంశం ఈ కార్యకలాపంలో మీరు ఎంచుకున్న సమాధానాలను మాత్రమే వివరిస్తుంది. ఇది స్కోరు, నిర్ధారణ లేదా ధృవీకరించిన అంచనా కాదు.", "यह सारांश केवल इस गतिविधि में आपके चुने गए उत्तरों का वर्णन है। यह कोई स्कोर, निदान या मान्य परीक्षण नहीं है।"), color = Color.Gray, fontSize = 12.sp, lineHeight = 18.sp)
             Spacer(Modifier.height(18.dp))
-            Button(onClick = { result = ""; active = false; answers = prompts.associate { it.id to 0 } }, modifier = Modifier.fillMaxWidth()) { Text("Done") }
+            Button(onClick = { result = ""; active = false; answers = prompts.associate { it.id to 0 } }, modifier = Modifier.fillMaxWidth()) { Text(uiText(language, "Done", "పూర్తయింది", "हो गया")) }
         }
         return
     }
@@ -162,7 +188,7 @@ private fun TopicReflectionScreen(
         ) {
             item {
                 Text(title, fontSize = 23.sp, fontWeight = FontWeight.Bold, color = ExploreInk)
-                Text("$count of ${prompts.size} answered", color = Color.Gray, fontSize = 12.sp)
+                Text(uiText(language, "$count of ${prompts.size} answered", "$count / ${prompts.size} సమాధానాలు", "$count / ${prompts.size} उत्तर दिए"), color = Color.Gray, fontSize = 12.sp)
                 LinearProgressIndicator(progress = count.toFloat() / prompts.size, modifier = Modifier.fillMaxWidth())
             }
             items(prompts, key = { it.id }) { prompt ->
@@ -170,7 +196,7 @@ private fun TopicReflectionScreen(
                     Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         Text(prompt.heading.uppercase(), color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         Text(prompt.prompt, color = ExploreInk, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp)
-                        listOf("Not like me", "A little like me", "Sometimes", "Mostly like me", "Very much like me").forEachIndexed { index, label ->
+                        listOf(uiText(language, "Not like me", "నాకు సరిపోదు", "मेरे जैसा नहीं"), uiText(language, "A little like me", "కొంతవరకు", "थोड़ा-बहुत"), uiText(language, "Sometimes", "కొన్నిసార్లు", "कभी-कभी"), uiText(language, "Mostly like me", "చాలావరకు", "अधिकतर"), uiText(language, "Very much like me", "చాలా వరకు సరిపోతుంది", "बहुत हद तक")).forEachIndexed { index, label ->
                             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                 RadioButton(selected = answers[prompt.id] == index + 1, onClick = { answers = answers + (prompt.id to index + 1) })
                                 Text(label, color = ExploreInk, fontSize = 12.sp)
@@ -194,8 +220,8 @@ private fun TopicReflectionScreen(
                     },
                     enabled = count == prompts.size,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Save reflection") }
-                TextButton(onClick = { active = false }, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
+                ) { Text(uiText(language, "Save reflection", "ఆలోచనను భద్రపరచండి", "चिंतन सहेजें")) }
+                TextButton(onClick = { active = false }, modifier = Modifier.fillMaxWidth()) { Text(uiText(language, "Cancel", "రద్దు చేయండి", "रद्द करें")) }
             }
         }
         return
@@ -215,18 +241,18 @@ private fun TopicReflectionScreen(
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("${prompts.size} guided prompts · around 3 minutes", color = ExploreInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     Text(note, color = ExploreInk, fontSize = 13.sp, lineHeight = 19.sp)
-                    Button(onClick = { active = true }, modifier = Modifier.fillMaxWidth()) { Text("Start reflection") }
+                    Button(onClick = { active = true }, modifier = Modifier.fillMaxWidth()) { Text(uiText(language, "Start reflection", "ప్రారంభించండి", "चिंतन शुरू करें")) }
                 }
             }
         }
-        item { Text("Saved reflections", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = ExploreInk) }
+        item { Text(uiText(language, "Saved reflections", "భద్రపరిచిన ఆలోచనలు", "सहेजे गए चिंतन"), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = ExploreInk) }
         items(sessions.filter { it.activityId == activityId }, key = { it.id }) { session ->
             Surface(color = Color.White, shape = RoundedCornerShape(15.dp)) {
                 Column(Modifier.padding(14.dp)) {
                     Text(java.text.DateFormat.getDateTimeInstance().format(java.util.Date(session.completedAtEpochMillis)), color = Color.Gray, fontSize = 11.sp)
                     Text("Content version: ${session.contentVersion} · No acknowledgement step was used", color = Color.Gray, fontSize = 10.sp)
                     Text(session.reflectionSummary, color = ExploreInk, fontSize = 12.sp, lineHeight = 18.sp)
-                    TextButton(onClick = { scope.launch { dao.deleteById(session.id) } }) { Text("Delete reflection") }
+                    TextButton(onClick = { scope.launch { dao.deleteById(session.id) } }) { Text(uiText(language, "Delete reflection", "ఆలోచనను తొలగించండి", "चिंतन हटाएँ")) }
                 }
             }
         }
