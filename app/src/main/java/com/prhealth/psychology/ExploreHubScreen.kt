@@ -98,7 +98,7 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, journalDao: JournalEntryDao, age
         when (section) {
             "Guided assessments" -> GuidedAssessmentScreen(dao, ageGroup, currentLanguage)
             "Reflection history" -> ReflectionHistoryScreen(dao, currentLanguage)
-            "Personal growth" -> PersonalGrowthScreen(growthGoalDao, dao)
+            "Personal growth" -> PersonalGrowthScreen(growthGoalDao, dao, currentLanguage)
             "Weekly report" -> WeeklyGrowthReportScreen(ageGroup, moodDao, stressCheckInDao, sleepDao, dao, growthGoalDao)
             "My insights" -> PersonalInsightsScreen(ageGroup, moodDao, stressCheckInDao, dao, sleepDao, currentLanguage)
             "Support & safety" -> SafetySupportScreen(currentLanguage)
