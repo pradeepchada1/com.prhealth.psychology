@@ -210,7 +210,7 @@ fun MonthlyWellnessReportScreen(
         item {
             Text(monthlyReportText(language, "Your monthly wellness report"), color = MonthlyInk, fontSize = 25.sp, fontWeight = FontWeight.Bold)
             Text(monthlyReportText(language, "A calm review of the check-ins and reflections you chose to save over the last 30 days."), color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
-            Text(monthlyReportText(language, "${currentStartDate.format(DateTimeFormatter.ofPattern(")d MMM"))} – ${today.format(DateTimeFormatter.ofPattern("d MMM yyyy"))}", color = MonthlyPurple, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Text("${currentStartDate.format(DateTimeFormatter.ofPattern("d MMM"))} – ${today.format(DateTimeFormatter.ofPattern("d MMM yyyy"))}", color = MonthlyPurple, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         }
         item {
             Surface(color = MonthlyMist, shape = RoundedCornerShape(18.dp)) {
