@@ -107,7 +107,7 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, journalDao: JournalEntryDao, age
             "Self-discovery" -> PersonalityExploreScreen(dao, ageGroup, currentLanguage)
             "Stress & mindfulness" -> StressMindfulnessScreen(ageGroup, stressCheckInDao, currentLanguage)
             "Emotion patterns" -> EmotionPatternsDashboard(moodDao, currentLanguage)
-            "My recommendations" -> PersonalizedWellnessRecommendationsScreen(ageGroup, moodDao, stressCheckInDao, sleepDao) { section = it; onSectionChange(it) }
+            "My recommendations" -> PersonalizedWellnessRecommendationsScreen(ageGroup, moodDao, stressCheckInDao, sleepDao, { section = it; onSectionChange(it) }, currentLanguage)
             "Weekly personal summary" -> PersonalizedWeeklySummaryScreen(ageGroup, moodDao, stressCheckInDao, sleepDao, dao)
             "Monthly wellness report" -> MonthlyWellnessReportScreen(ageGroup, moodDao, stressCheckInDao, sleepDao, dao, currentLanguage)
             "Wellness goals dashboard" -> WellnessGoalsDashboardScreen(ageGroup, growthGoalDao, moodDao, stressCheckInDao, sleepDao, currentLanguage)
@@ -516,13 +516,41 @@ private data class WellnessRecommendation(
     val detail: String
 )
 
+
+private fun recommendationText(language: String, value: String): String = when (value) {
+    "Personal recommendations are not enabled for this age group yet" -> uiText(language, value, "ఈ వయస్సు వర్గానికి వ్యక్తిగత సూచనలు ఇంకా అందుబాటులో లేవు", "इस आयु वर्ग के लिए व्यक्तिगत सुझाव अभी उपलब्ध नहीं हैं")
+    "Age-appropriate recommendation experiences need specialist review. Your existing entries remain stored locally." -> uiText(language, value, "వయస్సుకు తగిన సూచనల అనుభవానికి నిపుణుల సమీక్ష అవసరం. మీ ప్రస్తుత నమోదులు ఈ పరికరంలోనే ఉంటాయి.", "आयु-अनुकूल सुझाव अनुभव के लिए विशेषज्ञ समीक्षा आवश्यक है। आपकी मौजूदा प्रविष्टियाँ इसी डिवाइस पर रहेंगी।")
+    "Your wellness recommendations" -> uiText(language, value, "మీ శ్రేయస్సు సూచనలు", "आपके कल्याण सुझाव")
+    "Gentle suggestions based only on the check-ins you chose to save in the last 14 days." -> uiText(language, value, "గత 14 రోజుల్లో మీరు సేవ్ చేసిన చెక్-ఇన్‌ల ఆధారంగా మాత్రమే సరళమైన సూచనలు.", "पिछले 14 दिनों में आपके द्वारा सहेजे गए चेक-इन पर आधारित सरल सुझाव।")
+    "RECENT RECORDS" -> uiText(language, value, "ఇటీవలి నమోదులు", "हाल के रिकॉर्ड")
+    "These are simple prompts, not predictions. Missing records are not treated as negative results." -> uiText(language, value, "ఇవి సాధారణ సూచనలు మాత్రమే, అంచనాలు కావు. లేని నమోదులను ప్రతికూల ఫలితాలుగా పరిగణించము.", "ये सरल संकेत हैं, भविष्यवाणियाँ नहीं। अनुपस्थित रिकॉर्ड को नकारात्मक परिणाम नहीं माना जाता।")
+    "Make room for a calming pause" -> uiText(language, value, "ప్రశాంతమైన విరామానికి సమయం కేటాయించండి", "शांत विराम के लिए समय निकालें")
+    "Try a grounding exercise" -> uiText(language, value, "గ్రౌండింగ్ అభ్యాసాన్ని ప్రయత్నించండి", "ग्राउंडिंग अभ्यास आज़माएँ")
+    "Choose the 5–4–3–2–1 grounding practice or gentle breathing. Stop if it feels uncomfortable." -> uiText(language, value, "5–4–3–2–1 గ్రౌండింగ్ అభ్యాసం లేదా మృదువైన శ్వాసాభ్యాసాన్ని ఎంచుకోండి. అసౌకర్యంగా అనిపిస్తే ఆపండి.", "5–4–3–2–1 ग्राउंडिंग अभ्यास या धीमी साँस का अभ्यास चुनें। असहज लगे तो रुक जाएँ।")
+    "Try a gentle evening wind-down" -> uiText(language, value, "సాయంత్రం ప్రశాంతంగా విశ్రాంతి తీసుకోండి", "शाम को धीरे-धीरे शांत होने का प्रयास करें")
+    "Open sleep wind-down" -> uiText(language, value, "నిద్రకు ముందు విశ్రాంతి తెరవండి", "सोने से पहले शांत दिनचर्या खोलें")
+    "Explore the flexible wind-down checklist. It is an educational routine, not a sleep treatment." -> uiText(language, value, "సౌకర్యవంతమైన విశ్రాంతి చెక్‌లిస్ట్‌ను చూడండి. ఇది విద్యాపరమైన అలవాటు మాత్రమే; నిద్ర చికిత్స కాదు.", "लचीली शांत दिनचर्या सूची देखें। यह शैक्षिक दिनचर्या है, नींद का उपचार नहीं।")
+    "Give your feelings a little space" -> uiText(language, value, "మీ భావాలకు కొంత సమయం ఇవ్వండి", "अपनी भावनाओं को थोड़ा समय दें")
+    "Try a daily reflection" -> uiText(language, value, "రోజువారీ ఆత్మపరిశీలన ప్రయత్నించండి", "दैनिक चिंतन आज़माएँ")
+    "Use today's short reflection to name what is present and consider one supportive next step." -> uiText(language, value, "ప్రస్తుత భావాన్ని గుర్తించి, సహాయకరమైన ఒక తదుపరి అడుగును ఆలోచించడానికి నేటి చిన్న ఆత్మపరిశీలనను ఉపయోగించండి.", "मौजूदा भावना को पहचानने और एक सहायक अगले कदम पर विचार करने के लिए आज का छोटा चिंतन करें।")
+    "Build a gentle check-in habit" -> uiText(language, value, "సరళమైన చెక్-ఇన్ అలవాటు పెంచుకోండి", "एक सरल चेक-इन आदत बनाएँ")
+    "Explore your patterns" -> uiText(language, value, "మీ నమూనాలను పరిశీలించండి", "अपने पैटर्न देखें")
+    "A few optional check-ins over time can help you review your own notes. You do not need to track everything." -> uiText(language, value, "కాలక్రమంలో కొన్ని ఐచ్ఛిక చెక్-ఇన్‌లు మీ నమోదులను సమీక్షించడంలో సహాయపడతాయి. ప్రతిదీ నమోదు చేయాల్సిన అవసరం లేదు.", "समय-समय पर कुछ वैकल्पिक चेक-इन आपके नोट्स की समीक्षा में मदद कर सकते हैं। सब कुछ ट्रैक करना ज़रूरी नहीं है।")
+    "Continue what feels supportive" -> uiText(language, value, "మీకు సహాయకరంగా అనిపించేదాన్ని కొనసాగించండి", "जो सहायक लगे उसे जारी रखें")
+    "Explore your strengths" -> uiText(language, value, "మీ బలాలను తెలుసుకోండి", "अपनी खूबियाँ जानें")
+    "Try a strengths or values reflection, or revisit a practice you already find helpful." -> uiText(language, value, "మీ బలాలు లేదా విలువలపై ఆలోచించండి, లేదా మీకు ఉపయోగపడిన అభ్యాసాన్ని మళ్లీ ప్రయత్నించండి.", "अपनी खूबियों या मूल्यों पर चिंतन करें, या किसी उपयोगी अभ्यास को फिर से आज़माएँ।")
+    "A-Neuro does not diagnose, predict mental health conditions or determine causes from these ratings. The thresholds are simple wellness prompts, not clinical cut-offs. You remain in control: skip any suggestion that does not feel right. If you are struggling or feel unsafe, reach out to a trusted person or qualified professional." -> uiText(language, value, "A-Neuro ఈ రేటింగ్‌ల ఆధారంగా మానసిక ఆరోగ్య పరిస్థితులను నిర్ధారించదు, అంచనా వేయదు లేదా కారణాలను నిర్ణయించదు. ఈ పరిమితులు సాధారణ శ్రేయస్సు సూచనలు మాత్రమే; వైద్య ప్రమాణాలు కావు. మీకు సరిపోని సూచనలను వదిలేయవచ్చు. ఇబ్బందిగా లేదా అసురక్షితంగా అనిపిస్తే నమ్మకమైన వ్యక్తిని లేదా అర్హత కలిగిన నిపుణుడిని సంప్రదించండి.", "A-Neuro इन रेटिंग के आधार पर मानसिक स्वास्थ्य स्थितियों का निदान, भविष्यवाणी या कारण निर्धारित नहीं करता। ये सीमाएँ केवल सामान्य कल्याण संकेत हैं, चिकित्सीय मानदंड नहीं। जो सुझाव सही न लगे उसे छोड़ सकते हैं। कठिनाई या असुरक्षा महसूस हो तो किसी भरोसेमंद व्यक्ति या योग्य पेशेवर से संपर्क करें।")
+    else -> value
+}
+
 @Composable
 private fun PersonalizedWellnessRecommendationsScreen(
     ageGroup: String,
     moodDao: com.prhealth.psychology.data.local.MoodEntryDao,
     stressDao: com.prhealth.psychology.data.local.StressCheckInDao,
     sleepDao: SleepLogDao,
-    onNavigate: (String) -> Unit
+    onNavigate: (String) -> Unit,
+    language: String = "English"
 ) {
     val moods by moodDao.observeAll().collectAsState(initial = emptyList())
     val stresses by stressDao.observeAll().collectAsState(initial = emptyList())
@@ -586,9 +614,9 @@ private fun PersonalizedWellnessRecommendationsScreen(
 
     if (!adult) {
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
-            Text("Personal recommendations are not enabled for this age group yet", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = ExploreInk)
+            Text(recommendationText(language, "Personal recommendations are not enabled for this age group yet"), fontSize = 21.sp, fontWeight = FontWeight.Bold, color = ExploreInk)
             Spacer(Modifier.height(8.dp))
-            Text("Age-appropriate recommendation experiences need specialist review. Your existing entries remain stored locally.", color = Color.Gray, lineHeight = 20.sp)
+            Text(recommendationText(language, "Age-appropriate recommendation experiences need specialist review. Your existing entries remain stored locally."), color = Color.Gray, lineHeight = 20.sp)
         }
         return
     }
@@ -599,26 +627,26 @@ private fun PersonalizedWellnessRecommendationsScreen(
         verticalArrangement = Arrangement.spacedBy(13.dp)
     ) {
         item {
-            Text("Your wellness recommendations", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = ExploreInk)
-            Text("Gentle suggestions based only on the check-ins you chose to save in the last 14 days.", color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
+            Text(recommendationText(language, "Your wellness recommendations"), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = ExploreInk)
+            Text(recommendationText(language, "Gentle suggestions based only on the check-ins you chose to save in the last 14 days."), color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
         }
         item {
             Surface(color = ExploreMist, shape = RoundedCornerShape(17.dp)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("RECENT RECORDS", color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(recommendationText(language, "RECENT RECORDS"), color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     Text("${recentMoods.size} mood · ${recentStress.size} stress · ${recentSleep.size} sleep", color = ExploreInk, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Text("These are simple prompts, not predictions. Missing records are not treated as negative results.", color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
+                    Text(recommendationText(language, "These are simple prompts, not predictions. Missing records are not treated as negative results."), color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
                 }
             }
         }
         items(recommendations) { recommendation ->
             Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(recommendation.title, color = ExploreInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text(recommendationText(language, recommendation.title), color = ExploreInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     Text(recommendation.reason, color = ExplorePurple, fontSize = 12.sp, lineHeight = 17.sp)
-                    Text(recommendation.detail, color = ExploreInk, fontSize = 13.sp, lineHeight = 19.sp)
+                    Text(recommendationText(language, recommendation.detail), color = ExploreInk, fontSize = 13.sp, lineHeight = 19.sp)
                     Button(onClick = { onNavigate(recommendation.destination) }, modifier = Modifier.fillMaxWidth()) {
-                        Text(recommendation.action)
+                        Text(recommendationText(language, recommendation.action))
                     }
                 }
             }
