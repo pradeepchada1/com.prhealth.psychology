@@ -101,9 +101,9 @@ private fun MoodEntryContent(dao: MoodEntryDao, language: String) {
                                 quickSaved = true
                             }
                         },
-                        enabled = quickMood != null,
+                        enabled = quickMood != null && !quickSaved,
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text(uiText(language, "Save quick check-in", "త్వరిత నమోదు సేవ్ చేయండి", "क्विक चेक-इन सेव करें")) }
+                    ) { Text(if (quickSaved) uiText(language, "Saved", "సేవ్ అయింది", "सेव हो गया") else uiText(language, "Save quick check-in", "త్వరిత నమోదు సేవ్ చేయండి", "क्विक चेक-इन सेव करें")) }
                     if (quickSaved) Text(uiText(language, "Saved. That is enough for today.", "సేవ్ అయింది. ఈరోజుకు ఇది చాలు.", "सेव हो गया। आज के लिए इतना काफ़ी है।"), color = Color(0xFF168477), fontSize = 12.sp)
                     TextButton(onClick = { showDetails = !showDetails }) {
                         Text(if (showDetails) uiText(language, "Hide optional details", "ఐచ్ఛిక వివరాలను దాచండి", "वैकल्पिक विवरण छिपाएँ") else uiText(language, "Add details (optional)", "వివరాలు జోడించండి (ఐచ్ఛికం)", "विवरण जोड़ें (वैकल्पिक)"))
