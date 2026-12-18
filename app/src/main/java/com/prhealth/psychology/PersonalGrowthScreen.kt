@@ -77,7 +77,7 @@ private fun growthText(language: String, value: String): String {
 }
 
 @Composable
-fun PersonalGrowthScreen(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao, language: String = "English") {(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao) {
+fun PersonalGrowthScreen(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao, language: String = "English") {
     val reflections by reflectionDao.observeAll().collectAsState(initial = emptyList())
     val goals by dao.observeAll().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
