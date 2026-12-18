@@ -113,7 +113,7 @@ fun PersonalityExploreScreen(dao: ReflectionSessionDao, ageGroup: String, langua
             Modifier.fillMaxSize().background(Color(0xFFFAF9FC)).padding(24.dp),
             verticalArrangement = Arrangement.Center
         ) {
-            Text(personalityText(language, "A safer path for younger users", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = ReflectionInk)
+            Text(personalityText(language, "A safer path for younger users"), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = ReflectionInk)
             Spacer(Modifier.height(10.dp))
             Text(
                 "Personality questionnaires are not enabled for this age group in this early build. Youth-specific activities require specialist design, age-appropriate validation, safeguarding and consent review before release.",
