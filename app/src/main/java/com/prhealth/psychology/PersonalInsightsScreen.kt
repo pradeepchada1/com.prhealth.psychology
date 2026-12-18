@@ -297,7 +297,7 @@ fun PersonalInsightsScreen(
                     Text(insightsText(language, "Monthly review"), color = InsightInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     Text(insightsText(language, "A month-by-month view of your saved check-ins."), color = Color.Gray, fontSize = 11.sp)
                     monthlySummaries.forEach { period ->
-                        PeriodInsightRow(period)
+                        PeriodInsightRow(period, language)
                     }
                     Text(insightsText(language, "Averages are shown only when you have entries for that measure. Entry totals combine check-ins, not scores."), color = Color.Gray, fontSize = 10.sp, lineHeight = 15.sp)
                 }
