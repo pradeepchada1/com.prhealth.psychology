@@ -115,7 +115,8 @@ fun StressMindfulnessScreen(ageGroup: String, stressDao: StressCheckInDao, langu
                 ),
                 completed = groundingDone,
                 onToggle = { index -> groundingDone = if (index in groundingDone) groundingDone - index else groundingDone + index },
-                onReset = { groundingDone = emptySet() },\n                language = language
+                onReset = { groundingDone = emptySet() },
+                language = language
             )
         }
         item {
@@ -131,7 +132,8 @@ fun StressMindfulnessScreen(ageGroup: String, stressDao: StressCheckInDao, langu
                 ),
                 completed = windDownDone,
                 onToggle = { index -> windDownDone = if (index in windDownDone) windDownDone - index else windDownDone + index },
-                onReset = { windDownDone = emptySet() },\n                language = language
+                onReset = { windDownDone = emptySet() },
+                language = language
             )
         }
         item {
