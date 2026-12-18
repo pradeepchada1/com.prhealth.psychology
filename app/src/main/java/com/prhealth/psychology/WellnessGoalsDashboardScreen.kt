@@ -28,6 +28,7 @@ private fun goalsDashText(language: String, value: String): String = when (value
     "Completed" -> uiText(language, value, "పూర్తయ్యాయి", "पूरे")
     "Total" -> uiText(language, value, "మొత్తం", "कुल")
     "Average goal progress" -> uiText(language, value, "లక్ష్యాల సగటు పురోగతి", "लक्ष्यों की औसत प्रगति")
+    "complete" -> uiText(language, value, "పూర్తి", "पूर्ण")
     "This tracks goals you chose; it is not a psychological or clinical score." -> uiText(language, value, "ఇది మీరు ఎంచుకున్న లక్ష్యాల పురోగతిని మాత్రమే చూపిస్తుంది; ఇది మానసిక లేదా వైద్య స్కోరు కాదు.", "यह आपके चुने हुए लक्ष्यों की प्रगति दिखाता है; यह मनोवैज्ञानिक या चिकित्सकीय स्कोर नहीं है।")
     "LAST 30 DAYS · YOUR CHECK-INS" -> uiText(language, value, "గత 30 రోజులు · మీ చెక్-ఇన్‌లు", "पिछले 30 दिन · आपके चेक-इन")
     "Mood intensity" -> uiText(language, value, "మూడ్ తీవ్రత", "मूड की तीव्रता")
@@ -116,7 +117,7 @@ fun WellnessGoalsDashboardScreen(
                         GoalsDashStat(language, "Total", goals.size.toString())
                     }
                     LinearProgressIndicator(progress = overallProgress / 100f, modifier = Modifier.fillMaxWidth(), color = GoalsDashPurple)
-                    Text(goalsDashText(language, "Average goal progress · $overallProgress%"), color = GoalsDashInk, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                    Text(goalsDashText(language, "Average goal progress") + " · $overallProgress%", color = GoalsDashInk, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                     Text(goalsDashText(language, "This tracks goals you chose; it is not a psychological or clinical score."), color = Color.Gray, fontSize = 11.sp)
                 }
             }
@@ -189,7 +190,7 @@ fun WellnessGoalsDashboardScreen(
                     if (goal.description.isNotBlank()) Text(goalsDashText(language, goal.description), color = Color.Gray, fontSize = 12.sp, lineHeight = 17.sp)
                     Slider(value = slider, onValueChange = { slider = it }, valueRange = 0f..100f, steps = 19)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(goalsDashText(language, "${slider.toInt()}% complete"), color = GoalsDashInk, fontSize = 12.sp)
+                        Text("${slider.toInt()}% " + goalsDashText(language, "complete"), color = GoalsDashInk, fontSize = 12.sp)
                         TextButton(onClick = {
                             scope.launch {
                                 goalDao.update(goal.copy(progressPercent = slider.toInt(), updatedAtEpochMillis = System.currentTimeMillis()))
