@@ -106,7 +106,7 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, journalDao: JournalEntryDao, age
             "Privacy & settings" -> PrivacySettingsScreen(onDeleteAll, onExportBackup, onImportBackup, onValidateBackup, backupStatus, backupHistoryJson, currentLanguage, onLanguageChange)
             "Self-discovery" -> PersonalityExploreScreen(dao, ageGroup, currentLanguage)
             "Stress & mindfulness" -> StressMindfulnessScreen(ageGroup, stressCheckInDao, currentLanguage)
-            "Emotion patterns" -> EmotionPatternsDashboard(moodDao)
+            "Emotion patterns" -> EmotionPatternsDashboard(moodDao, currentLanguage)
             "My recommendations" -> PersonalizedWellnessRecommendationsScreen(ageGroup, moodDao, stressCheckInDao, sleepDao) { section = it; onSectionChange(it) }
             "Weekly personal summary" -> PersonalizedWeeklySummaryScreen(ageGroup, moodDao, stressCheckInDao, sleepDao, dao)
             "Monthly wellness report" -> MonthlyWellnessReportScreen(ageGroup, moodDao, stressCheckInDao, sleepDao, dao, currentLanguage)
@@ -260,8 +260,29 @@ private fun TopicReflectionScreen(
 }
 
 
+
+private fun emotionPatternsText(language: String, value: String): String = when (value) {
+    "Your emotional patterns" -> uiText(language, value, "మీ భావోద్వేగ నమూనాలు", "आपके भावनात्मक पैटर्न")
+    "A gentle overview of the emotions and possible influences you have chosen to record." -> uiText(language, value, "మీరు నమోదు చేసిన భావోద్వేగాలు మరియు సాధ్యమైన ప్రభావాల యొక్క సరళమైన సమీక్ష.", "आपके द्वारा दर्ज की गई भावनाओं और संभावित प्रभावों का एक सरल अवलोकन।")
+    "TIME PERIOD" -> uiText(language, value, "కాల వ్యవధి", "समय अवधि")
+    "EMOTIONS YOU RECORDED MOST" -> uiText(language, value, "మీరు ఎక్కువగా నమోదు చేసిన భావాలు", "आपके द्वारा सबसे अधिक दर्ज की गई भावनाएँ")
+    "No emotion tags recorded in this period yet." -> uiText(language, value, "ఈ వ్యవధిలో ఇంకా భావోద్వేగ ట్యాగ్‌లు నమోదు కాలేదు.", "इस अवधि में अभी तक कोई भावना टैग दर्ज नहीं है।")
+    "POSSIBLE INFLUENCES YOU NOTED" -> uiText(language, value, "మీరు గమనించిన సాధ్యమైన ప్రభావాలు", "आपके द्वारा नोट किए गए संभावित प्रभाव")
+    "No possible influences recorded in this period yet." -> uiText(language, value, "ఈ వ్యవధిలో ఇంకా సాధ్యమైన ప్రభావాలు నమోదు కాలేదు.", "इस अवधि में अभी तक कोई संभावित प्रभाव दर्ज नहीं है।")
+    "TAGS YOU RECORDED TOGETHER" -> uiText(language, value, "మీరు కలిసి నమోదు చేసిన ట్యాగ్‌లు", "आपके द्वारा साथ में दर्ज टैग")
+    "These pairs appeared in the same mood check-in. They are patterns in your selections, not proof that one thing caused another." -> uiText(language, value, "ఈ జంటలు ఒకే మూడ్ చెక్-ఇన్‌లో కనిపించాయి. ఇవి మీ ఎంపికల్లోని నమూనాలు మాత్రమే; ఒకటి మరొకదానికి కారణమని నిరూపించవు.", "ये जोड़े एक ही मूड चेक-इन में दिखाई दिए। ये आपकी पसंद के पैटर्न हैं, कारण-परिणाम का प्रमाण नहीं।")
+    "When you record both an emotion and a possible influence in a check-in, their shared appearances will be summarised here." -> uiText(language, value, "మీరు ఒక చెక్-ఇన్‌లో భావోద్వేగం మరియు సాధ్యమైన ప్రభావం రెండింటినీ నమోదు చేసినప్పుడు, వాటి ఉమ్మడి ప్రదర్శనలు ఇక్కడ చూపబడతాయి.", "जब आप एक चेक-इन में भावना और संभावित प्रभाव दोनों दर्ज करते हैं, तो उनकी साझा उपस्थिति यहाँ दिखाई जाएगी।")
+    "A useful question: what else was happening in those moments, and does the pattern feel meaningful to you?" -> uiText(language, value, "ఒక ఉపయోగకరమైన ప్రశ్న: ఆ క్షణాల్లో ఇంకేం జరుగుతోంది? ఈ నమూనా మీకు అర్థవంతంగా అనిపిస్తుందా?", "एक उपयोगी प्रश्न: उन क्षणों में और क्या हो रहा था, और क्या यह पैटर्न आपको अर्थपूर्ण लगता है?")
+    "YOUR LAST SEVEN DAYS" -> uiText(language, value, "మీ గత ఏడు రోజులు", "आपके पिछले सात दिन")
+    "Bars show the number of check-ins per day (scaled to five); they do not represent emotional intensity." -> uiText(language, value, "బార్లు రోజుకు ఎన్ని చెక్-ఇన్‌లు చేశారో చూపిస్తాయి (ఐదుకు అనుగుణంగా); అవి భావోద్వేగ తీవ్రతను సూచించవు.", "बार प्रतिदिन चेक-इन की संख्या दिखाते हैं (पाँच के पैमाने पर); वे भावनात्मक तीव्रता नहीं दर्शाते।")
+    "A MOMENT TO REFLECT" -> uiText(language, value, "ఆలోచించడానికి ఒక క్షణం", "चिंतन का एक पल")
+    "When this emotion or influence appears, what do you notice in your thoughts, body or surroundings? What small, supportive response might help?" -> uiText(language, value, "ఈ భావం లేదా ప్రభావం కనిపించినప్పుడు, మీ ఆలోచనలు, శరీరం లేదా పరిసరాల్లో ఏమి గమనిస్తారు? ఏ చిన్న సహాయక చర్య ఉపయోగపడవచ్చు?", "जब यह भावना या प्रभाव दिखाई देता है, तो आप अपने विचारों, शरीर या आसपास क्या देखते हैं? कौन-सा छोटा सहायक कदम मदद कर सकता है?")
+    "These summaries count only the tags you chose to save. They do not identify causes, measure emotional intelligence or provide a diagnosis." -> uiText(language, value, "ఈ సారాంశాలు మీరు సేవ్ చేయాలని ఎంచుకున్న ట్యాగ్‌లను మాత్రమే లెక్కిస్తాయి. ఇవి కారణాలను గుర్తించవు, భావోద్వేగ మేధస్సును కొలవవు లేదా నిర్ధారణ ఇవ్వవు.", "ये सारांश केवल आपके सहेजे गए टैग गिनते हैं। ये कारणों की पहचान, भावनात्मक बुद्धिमत्ता का मापन या निदान नहीं करते।")
+    else -> value
+}
+
 @Composable
-private fun EmotionPatternsDashboard(moodDao: com.prhealth.psychology.data.local.MoodEntryDao) {
+private fun EmotionPatternsDashboard(moodDao: com.prhealth.psychology.data.local.MoodEntryDao, language: String = "English") {
     val entries by moodDao.observeAll().collectAsState(initial = emptyList())
     var range by remember { mutableIntStateOf(30) }
     val now = System.currentTimeMillis()
@@ -292,13 +313,13 @@ private fun EmotionPatternsDashboard(moodDao: com.prhealth.psychology.data.local
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Text("Your emotional patterns", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = ExploreInk)
-            Text("A gentle overview of the emotions and possible influences you have chosen to record.", color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
+            Text(emotionPatternsText(language, "Your emotional patterns"), fontSize = 25.sp, fontWeight = FontWeight.Bold, color = ExploreInk)
+            Text(emotionPatternsText(language, "A gentle overview of the emotions and possible influences you have chosen to record."), color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
         }
         item {
             Surface(color = ExploreMist, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("TIME PERIOD", color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(emotionPatternsText(language, "TIME PERIOD"), color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(7, 30, 90).forEach { days ->
                             FilterChip(selected = range == days, onClick = { range = days }, label = { Text("$days days") })
@@ -311,8 +332,8 @@ private fun EmotionPatternsDashboard(moodDao: com.prhealth.psychology.data.local
         item {
             Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Text("EMOTIONS YOU RECORDED MOST", color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    if (emotionCounts.isEmpty()) Text("No emotion tags recorded in this period yet.", color = Color.Gray, fontSize = 13.sp)
+                    Text(emotionPatternsText(language, "EMOTIONS YOU RECORDED MOST"), color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    if (emotionCounts.isEmpty()) Text(emotionPatternsText(language, "No emotion tags recorded in this period yet."), color = Color.Gray, fontSize = 13.sp)
                     emotionCounts.forEach { item ->
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -332,8 +353,8 @@ private fun EmotionPatternsDashboard(moodDao: com.prhealth.psychology.data.local
         item {
             Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Text("POSSIBLE INFLUENCES YOU NOTED", color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    if (triggerCounts.isEmpty()) Text("No possible influences recorded in this period yet.", color = Color.Gray, fontSize = 13.sp)
+                    Text(emotionPatternsText(language, "POSSIBLE INFLUENCES YOU NOTED"), color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    if (triggerCounts.isEmpty()) Text(emotionPatternsText(language, "No possible influences recorded in this period yet."), color = Color.Gray, fontSize = 13.sp)
                     triggerCounts.forEach { item ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(item.key, color = ExploreInk, fontSize = 13.sp)
@@ -346,10 +367,10 @@ private fun EmotionPatternsDashboard(moodDao: com.prhealth.psychology.data.local
         item {
             Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Text("TAGS YOU RECORDED TOGETHER", color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    Text("These pairs appeared in the same mood check-in. They are patterns in your selections, not proof that one thing caused another.", color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
+                    Text(emotionPatternsText(language, "TAGS YOU RECORDED TOGETHER"), color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(emotionPatternsText(language, "These pairs appeared in the same mood check-in. They are patterns in your selections, not proof that one thing caused another."), color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
                     if (recordedTogether.isEmpty()) {
-                        Text("When you record both an emotion and a possible influence in a check-in, their shared appearances will be summarised here.", color = Color.Gray, fontSize = 12.sp, lineHeight = 18.sp)
+                        Text(emotionPatternsText(language, "When you record both an emotion and a possible influence in a check-in, their shared appearances will be summarised here."), color = Color.Gray, fontSize = 12.sp, lineHeight = 18.sp)
                     } else {
                         recordedTogether.forEach { pair ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -361,14 +382,14 @@ private fun EmotionPatternsDashboard(moodDao: com.prhealth.psychology.data.local
                             }
                         }
                     }
-                    Text("A useful question: what else was happening in those moments, and does the pattern feel meaningful to you?", color = ExploreInk, fontSize = 11.sp, lineHeight = 16.sp)
+                    Text(emotionPatternsText(language, "A useful question: what else was happening in those moments, and does the pattern feel meaningful to you?"), color = ExploreInk, fontSize = 11.sp, lineHeight = 16.sp)
                 }
             }
         }
         item {
             Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("YOUR LAST SEVEN DAYS", color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(emotionPatternsText(language, "YOUR LAST SEVEN DAYS"), color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     days.forEach { (date, count) ->
                         Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Text(date.format(java.time.format.DateTimeFormatter.ofPattern("EEE")), color = ExploreInk, fontSize = 12.sp, modifier = Modifier.width(42.dp))
@@ -380,16 +401,16 @@ private fun EmotionPatternsDashboard(moodDao: com.prhealth.psychology.data.local
                             Text("$count", color = ExploreInk, fontSize = 11.sp, modifier = Modifier.width(24.dp))
                         }
                     }
-                    Text("Bars show the number of check-ins per day (scaled to five); they do not represent emotional intensity.", color = Color.Gray, fontSize = 10.sp)
+                    Text(emotionPatternsText(language, "Bars show the number of check-ins per day (scaled to five); they do not represent emotional intensity."), color = Color.Gray, fontSize = 10.sp)
                 }
             }
         }
         item {
             Surface(color = ExploreMist, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("A MOMENT TO REFLECT", color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    Text("When this emotion or influence appears, what do you notice in your thoughts, body or surroundings? What small, supportive response might help?", color = ExploreInk, fontSize = 13.sp, lineHeight = 19.sp)
-                    Text("These summaries count only the tags you chose to save. They do not identify causes, measure emotional intelligence or provide a diagnosis.", color = Color.Gray, fontSize = 10.sp, lineHeight = 15.sp)
+                    Text(emotionPatternsText(language, "A MOMENT TO REFLECT"), color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(emotionPatternsText(language, "When this emotion or influence appears, what do you notice in your thoughts, body or surroundings? What small, supportive response might help?"), color = ExploreInk, fontSize = 13.sp, lineHeight = 19.sp)
+                    Text(emotionPatternsText(language, "These summaries count only the tags you chose to save. They do not identify causes, measure emotional intelligence or provide a diagnosis."), color = Color.Gray, fontSize = 10.sp, lineHeight = 15.sp)
                 }
             }
         }
