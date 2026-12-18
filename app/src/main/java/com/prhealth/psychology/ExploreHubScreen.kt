@@ -112,7 +112,7 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, journalDao: JournalEntryDao, age
             "Monthly wellness report" -> MonthlyWellnessReportScreen(ageGroup, moodDao, stressCheckInDao, sleepDao, dao, currentLanguage)
             "Wellness goals dashboard" -> WellnessGoalsDashboardScreen(ageGroup, growthGoalDao, moodDao, stressCheckInDao, sleepDao, currentLanguage)
             "Personal wellness timeline" -> PersonalWellnessTimelineScreen(moodDao, stressCheckInDao, sleepDao, dao, journalDao, growthGoalDao)
-            "Daily practice" -> DailyPsychologyPracticeScreen(ageGroup)
+            "Daily practice" -> DailyPsychologyPracticeScreen(ageGroup, currentLanguage)
             "Emotional intelligence" -> TopicReflectionScreen(
                 dao = dao,
                 ageGroup = ageGroup,
@@ -400,8 +400,25 @@ private fun EmotionPatternsDashboard(moodDao: com.prhealth.psychology.data.local
 private val ExploreTeal = Color(0xFF168F88)
 
 
+private fun practiceUiText(language: String, value: String): String = when (value) {
+    "Daily practice is being prepared for younger users" -> uiText(language, value, "యువ వినియోగదారుల కోసం రోజువారీ అభ్యాసం సిద్ధమవుతోంది", "कम उम्र के उपयोगकर्ताओं के लिए दैनिक अभ्यास तैयार किया जा रहा है")
+    "These reflective exercises are currently available only in the adult experience while age-appropriate content and safeguarding are reviewed." -> uiText(language, value, "వయస్సుకు తగిన కంటెంట్ మరియు భద్రతా అంశాల సమీక్ష పూర్తయ్యే వరకు ఈ ఆత్మపరిశీలన అభ్యాసాలు పెద్దల విభాగంలో మాత్రమే అందుబాటులో ఉంటాయి.", "आयु-अनुकूल सामग्री और सुरक्षा समीक्षा पूरी होने तक ये चिंतन अभ्यास केवल वयस्क अनुभव में उपलब्ध हैं।")
+    "Daily psychology practice" -> uiText(language, value, "రోజువారీ మనోవిజ్ఞాన అభ్యాసం", "दैनिक मनोविज्ञान अभ्यास")
+    "One small, practical pause for awareness and personal growth. Your practice changes each day." -> uiText(language, value, "అవగాహన మరియు వ్యక్తిగత ఎదుగుదల కోసం ఒక చిన్న ఆచరణాత్మక విరామం. మీ అభ్యాసం ప్రతిరోజూ మారుతుంది.", "जागरूकता और व्यक्तिगत विकास के लिए एक छोटा व्यावहारिक विराम। आपका अभ्यास हर दिन बदलता है।")
+    "CURRENT STREAK" -> uiText(language, value, "ప్రస్తుత వరుస", "वर्तमान क्रम")
+    "TOTAL PRACTICES" -> uiText(language, value, "మొత్తం అభ్యాసాలు", "कुल अभ्यास")
+    "day" -> uiText(language, value, "రోజు", "दिन")
+    "days" -> uiText(language, value, "రోజులు", "दिन")
+    "A moment to reflect" -> uiText(language, value, "ఆలోచించడానికి ఒక క్షణం", "चिंतन का एक पल")
+    "Completed today · Undo" -> uiText(language, value, "ఈరోజు పూర్తయింది · రద్దు", "आज पूरा हुआ · पूर्ववत करें")
+    "Mark today's practice complete" -> uiText(language, value, "ఈరోజు అభ్యాసాన్ని పూర్తయినట్లు గుర్తించండి", "आज का अभ्यास पूरा चिह्नित करें")
+    "Nice work making space for yourself today. You can return tomorrow; there is no need to keep a perfect streak." -> uiText(language, value, "ఈరోజు మీ కోసం సమయం కేటాయించడం మంచి విషయం. రేపు మళ్లీ కొనసాగించవచ్చు; వరుసను పరిపూర్ణంగా ఉంచాల్సిన అవసరం లేదు.", "आज अपने लिए समय निकालना अच्छी बात है। आप कल फिर लौट सकते हैं; लगातार क्रम बनाए रखना ज़रूरी नहीं है।")
+    "Practices are optional educational self-reflection activities, not therapy, diagnosis or treatment. Skip or stop any exercise that feels uncomfortable. A missed day is okay; your wellbeing matters more than a streak." -> uiText(language, value, "ఈ అభ్యాసాలు ఐచ్ఛిక విద్యా ఆత్మపరిశీలన కార్యకలాపాలు మాత్రమే; చికిత్స, నిర్ధారణ లేదా థెరపీ కావు. అసౌకర్యంగా అనిపిస్తే ఆపండి. ఒక రోజు మిస్ అయినా పరవాలేదు; వరుస కంటే మీ శ్రేయస్సే ముఖ్యం.", "ये वैकल्पिक शैक्षिक आत्म-चिंतन गतिविधियाँ हैं, थेरेपी, निदान या उपचार नहीं। असहज लगे तो छोड़ दें या रोक दें। एक दिन छूटना ठीक है; क्रम से अधिक आपका कल्याण महत्वपूर्ण है।")
+    else -> value
+}
+
 @Composable
-private fun DailyPsychologyPracticeScreen(ageGroup: String) {
+private fun DailyPsychologyPracticeScreen(ageGroup: String, language: String = "English") {
  val context = LocalContext.current
  val preferences = remember(context) { context.getSharedPreferences("aneuro_daily_practice", android.content.Context.MODE_PRIVATE) }
  val today = LocalDate.now()
@@ -415,23 +432,23 @@ private fun DailyPsychologyPracticeScreen(ageGroup: String) {
  while (cursor in completedSet) { streak++; cursor = cursor.minusDays(1) }
  if (ageGroup != "18 years or older") {
   Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
-   Text("Daily practice is being prepared for younger users", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = ExploreInk)
+   Text(practiceUiText(language, "Daily practice is being prepared for younger users"), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = ExploreInk)
    Spacer(Modifier.height(10.dp))
-   Text("These reflective exercises are currently available only in the adult experience while age-appropriate content and safeguarding are reviewed.", color = Color.Gray, lineHeight = 21.sp)
+   Text(practiceUiText(language, "These reflective exercises are currently available only in the adult experience while age-appropriate content and safeguarding are reviewed."), color = Color.Gray, lineHeight = 21.sp)
   }
   return
  }
  LazyColumn(Modifier.fillMaxSize().background(Color(0xFFFAF9FC)), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
   item {
-   Text("Daily psychology practice", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = ExploreInk)
+   Text(practiceUiText(language, "Daily psychology practice"), fontSize = 25.sp, fontWeight = FontWeight.Bold, color = ExploreInk)
    Spacer(Modifier.height(5.dp))
-   Text("One small, practical pause for awareness and personal growth. Your practice changes each day.", color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
+   Text(practiceUiText(language, "One small, practical pause for awareness and personal growth. Your practice changes each day."), color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
   }
   item {
    Surface(color = ExploreMist, shape = RoundedCornerShape(18.dp)) {
     Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-     Column { Text("CURRENT STREAK", color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold); Text("$streak ${if (streak == 1) "day" else "days"}", color = ExploreInk, fontSize = 23.sp, fontWeight = FontWeight.Bold) }
-     Column(horizontalAlignment = androidx.compose.ui.Alignment.End) { Text("TOTAL PRACTICES", color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold); Text("${completedDates.size}", color = ExploreInk, fontSize = 23.sp, fontWeight = FontWeight.Bold) }
+     Column { Text(practiceUiText(language, "CURRENT STREAK"), color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold); Text("$streak ${if (streak == 1) "day" else "days"}", color = ExploreInk, fontSize = 23.sp, fontWeight = FontWeight.Bold) }
+     Column(horizontalAlignment = androidx.compose.ui.Alignment.End) { Text(practiceUiText(language, "TOTAL PRACTICES"), color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold); Text("${completedDates.size}", color = ExploreInk, fontSize = 23.sp, fontWeight = FontWeight.Bold) }
     }
    }
   }
@@ -449,21 +466,21 @@ private fun DailyPsychologyPracticeScreen(ageGroup: String) {
       }
      }
      HorizontalDivider(color = ExploreMist)
-     Text("A moment to reflect", color = ExploreInk, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+     Text(practiceUiText(language, "A moment to reflect"), color = ExploreInk, fontWeight = FontWeight.Bold, fontSize = 15.sp)
      Text(practice.reflection, color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
      Button(onClick = {
       completedDates = if (completedToday) completedDates - todayKey else completedDates + todayKey
       preferences.edit().putStringSet("completed_dates", completedDates.toSet()).apply()
      }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
-      Text(if (completedToday) "Completed today · Undo" else "Mark today's practice complete")
+      Text(if (completedToday) practiceUiText(language, "Completed today · Undo") else practiceUiText(language, "Mark today's practice complete"))
      }
-     if (completedToday) Text("Nice work making space for yourself today. You can return tomorrow; there is no need to keep a perfect streak.", color = ExplorePurple, fontSize = 12.sp, lineHeight = 18.sp)
+     if (completedToday) Text(practiceUiText(language, "Nice work making space for yourself today. You can return tomorrow; there is no need to keep a perfect streak."), color = ExplorePurple, fontSize = 12.sp, lineHeight = 18.sp)
     }
    }
   }
   item {
    Surface(color = ExploreMist, shape = RoundedCornerShape(16.dp)) {
-    Text("Practices are optional educational self-reflection activities, not therapy, diagnosis or treatment. Skip or stop any exercise that feels uncomfortable. A missed day is okay; your wellbeing matters more than a streak.", modifier = Modifier.padding(15.dp), color = ExploreInk, fontSize = 12.sp, lineHeight = 18.sp)
+    Text(practiceUiText(language, "Practices are optional educational self-reflection activities, not therapy, diagnosis or treatment. Skip or stop any exercise that feels uncomfortable. A missed day is okay; your wellbeing matters more than a streak."), modifier = Modifier.padding(15.dp), color = ExploreInk, fontSize = 12.sp, lineHeight = 18.sp)
    }
   }
  }
