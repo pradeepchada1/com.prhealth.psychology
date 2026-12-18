@@ -25,8 +25,59 @@ private val GrowthPurple = Color(0xFF7052A3)
 private val GrowthMist = Color(0xFFEDE7F6)
 private val GrowthCategories = listOf("Wellbeing", "Learning", "Relationships", "Habits", "Confidence", "Other")
 
+
+private fun growthText(language: String, value: String): String {
+    if (language == "తెలుగు" || language == "Telugu") return when (value) {
+        "Delete this growth goal?" -> "ఈ అభివృద్ధి లక్ష్యాన్ని తొలగించాలా?"
+        "Delete goal" -> "లక్ష్యాన్ని తొలగించు"
+        "Keep goal" -> "లక్ష్యాన్ని ఉంచు"
+        "Edit your growth goal" -> "మీ అభివృద్ధి లక్ష్యాన్ని సవరించండి"
+        "Goal title" -> "లక్ష్యం పేరు"
+        "Why is this important? (Optional)" -> "ఇది ఎందుకు ముఖ్యం? (ఐచ్ఛికం)"
+        "Focus area" -> "దృష్టి ప్రాంతం"
+        "Target date (optional)" -> "లక్ష్య తేదీ (ఐచ్ఛికం)"
+        "Save changes" -> "మార్పులను సేవ్ చేయండి"
+        "Cancel" -> "రద్దు చేయండి"
+        "Personal growth" -> "వ్యక్తిగత అభివృద్ధి"
+        "Turn meaningful intentions into small, trackable steps." -> "ముఖ్యమైన సంకల్పాలను చిన్న, అనుసరించగల చర్యలుగా మార్చండి."
+        "YOUR JOURNEY" -> "మీ ప్రయాణం"
+        "Progress is a personal tracking aid, not a psychological score." -> "ప్రగతి మీ స్వీయ అనుసరణ కోసం మాత్రమే; ఇది మానసిక స్కోరు కాదు."
+        "FOCUS AREAS" -> "దృష్టి ప్రాంతాలు"
+        "TODAY'S HABITS" -> "ఈరోజు అలవాట్లు"
+        "Small actions, one day at a time" -> "రోజుకు ఒక చిన్న చర్య"
+        "Create a growth goal and choose the Habits focus area. It will appear here as a daily check-in." -> "ఒక అభివృద్ధి లక్ష్యాన్ని సృష్టించి, అలవాట్లు అనే దృష్టి ప్రాంతాన్ని ఎంచుకోండి. అది ఇక్కడ రోజువారీ నమోదు రూపంలో కనిపిస్తుంది."
+        "Daily check-ins are stored locally on this device. A missed day simply starts a new streak." -> "రోజువారీ నమోదులు ఈ పరికరంలోనే నిల్వ ఉంటాయి. ఒక రోజు మిస్ అయితే కొత్త క్రమం ప్రారంభమవుతుంది."
+        "LAST 7 DAYS" -> "గత 7 రోజులు"
+        else -> value
+    }
+    if (language == "हिन्दी" || language == "Hindi") return when (value) {
+        "Delete this growth goal?" -> "क्या यह विकास लक्ष्य हटाना है?"
+        "Delete goal" -> "लक्ष्य हटाएँ"
+        "Keep goal" -> "लक्ष्य रखें"
+        "Edit your growth goal" -> "अपना विकास लक्ष्य संपादित करें"
+        "Goal title" -> "लक्ष्य का शीर्षक"
+        "Why is this important? (Optional)" -> "यह क्यों महत्वपूर्ण है? (वैकल्पिक)"
+        "Focus area" -> "ध्यान का क्षेत्र"
+        "Target date (optional)" -> "लक्ष्य तिथि (वैकल्पिक)"
+        "Save changes" -> "परिवर्तन सहेजें"
+        "Cancel" -> "रद्द करें"
+        "Personal growth" -> "व्यक्तिगत विकास"
+        "Turn meaningful intentions into small, trackable steps." -> "महत्वपूर्ण इरादों को छोटे, ट्रैक किए जा सकने वाले कदमों में बदलें।"
+        "YOUR JOURNEY" -> "आपकी यात्रा"
+        "Progress is a personal tracking aid, not a psychological score." -> "प्रगति केवल व्यक्तिगत ट्रैकिंग के लिए है, मनोवैज्ञानिक स्कोर नहीं।"
+        "FOCUS AREAS" -> "ध्यान के क्षेत्र"
+        "TODAY'S HABITS" -> "आज की आदतें"
+        "Small actions, one day at a time" -> "हर दिन एक छोटा कदम"
+        "Create a growth goal and choose the Habits focus area. It will appear here as a daily check-in." -> "एक विकास लक्ष्य बनाएँ और आदतें क्षेत्र चुनें। यह यहाँ दैनिक चेक-इन के रूप में दिखाई देगा।"
+        "Daily check-ins are stored locally on this device. A missed day simply starts a new streak." -> "दैनिक चेक-इन इसी डिवाइस पर सहेजे जाते हैं। एक दिन छूटने पर नई श्रृंखला शुरू होती है।"
+        "LAST 7 DAYS" -> "पिछले 7 दिन"
+        else -> value
+    }
+    return value
+}
+
 @Composable
-fun PersonalGrowthScreen(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao) {
+fun PersonalGrowthScreen(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao, language: String = "English") {(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao) {
     val reflections by reflectionDao.observeAll().collectAsState(initial = emptyList())
     val goals by dao.observeAll().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
@@ -87,7 +138,7 @@ fun PersonalGrowthScreen(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao
                 }) { Text("Delete goal", color = Color(0xFFB44B5A)) }
             },
             dismissButton = {
-                TextButton(onClick = { deletingGoal = null }) { Text("Keep goal") }
+                TextButton(onClick = { deletingGoal = null }) { Text(growthText(language, "Keep goal")) }
             }
         )
     }
@@ -102,14 +153,14 @@ fun PersonalGrowthScreen(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao
                     OutlinedTextField(
                         value = current.title,
                         onValueChange = { editingGoal = current.copy(title = it.take(70)) },
-                        label = { Text("Goal title") },
+                        label = { Text(growthText(language, "Goal title")) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = current.description,
                         onValueChange = { editingGoal = current.copy(description = it.take(240)) },
-                        label = { Text("Why is this important? (Optional)") },
+                        label = { Text(growthText(language, "Why is this important? (Optional)")) },
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 2
                     )
@@ -128,7 +179,7 @@ fun PersonalGrowthScreen(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao
                     OutlinedTextField(
                         value = current.targetDate,
                         onValueChange = { editingGoal = current.copy(targetDate = it.take(40)) },
-                        label = { Text("Target date (optional)") },
+                        label = { Text(growthText(language, "Target date (optional)")) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -144,9 +195,9 @@ fun PersonalGrowthScreen(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao
                         }
                     },
                     enabled = current.title.isNotBlank()
-                ) { Text("Save changes") }
+                ) { Text(growthText(language, "Save changes")) }
             },
-            dismissButton = { TextButton(onClick = { editingGoal = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { editingGoal = null }) { Text(growthText(language, "Cancel")) } }
         )
     }
 
@@ -316,8 +367,8 @@ fun PersonalGrowthScreen(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao
                 Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("A goal that matters to you", color = GrowthInk, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        OutlinedTextField(title, { title = it.take(70) }, label = { Text("Goal title") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        OutlinedTextField(description, { description = it.take(240) }, label = { Text("Why is this important? (Optional)") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                        OutlinedTextField(title, { title = it.take(70) }, label = { Text(growthText(language, "Goal title")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        OutlinedTextField(description, { description = it.take(240) }, label = { Text(growthText(language, "Why is this important? (Optional)")) }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                         Text("Choose a focus area", color = GrowthInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                         GrowthCategories.chunked(3).forEach { row ->
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -326,7 +377,7 @@ fun PersonalGrowthScreen(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao
                                 }
                             }
                         }
-                        OutlinedTextField(targetDate, { targetDate = it.take(40) }, label = { Text("Target date (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        OutlinedTextField(targetDate, { targetDate = it.take(40) }, label = { Text(growthText(language, "Target date (optional)")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                         Button(
                             onClick = {
                                 val now = System.currentTimeMillis()
@@ -337,7 +388,7 @@ fun PersonalGrowthScreen(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao
                             },
                             enabled = title.isNotBlank(),
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text("Save goal on this device") }
+                        ) { Text(growthText(language, "Save goal on this device")) }
                     }
                 }
             }
@@ -398,10 +449,10 @@ fun PersonalGrowthScreen(dao: GrowthGoalDao, reflectionDao: ReflectionSessionDao
                         Text("${sliderValue.toInt()}% progress", color = GrowthInk, fontSize = 12.sp)
                         TextButton(onClick = {
                             scope.launch { dao.update(goal.copy(progressPercent = sliderValue.toInt(), updatedAtEpochMillis = System.currentTimeMillis())) }
-                        }) { Text("Save progress") }
+                        }) { Text(growthText(language, "Save progress")) }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = { editingGoal = goal }) { Text("Edit goal") }
+                        TextButton(onClick = { editingGoal = goal }) { Text(growthText(language, "Edit goal")) }
                         TextButton(onClick = { deletingGoal = goal }) { Text("Delete", color = Color(0xFFB44B5A)) }
                     }
                 }
