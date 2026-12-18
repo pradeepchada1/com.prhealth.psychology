@@ -166,7 +166,7 @@ fun GuidedAssessmentScreen(dao: ReflectionSessionDao, ageGroup: String, language
             Modifier.fillMaxSize().background(Color(0xFFFAF9FC)).padding(24.dp),
             verticalArrangement = Arrangement.Center
         ) {
-            Text(assessmentText(language, Age-specific assessments are not available yet), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = AssessmentInk)
+            Text(assessmentText(language, "Age-specific assessments are not available yet"), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = AssessmentInk)
             Spacer(Modifier.height(10.dp))
             Text(
                 "These original reflection activities are currently limited to adults. Child and teen experiences will remain unavailable until specialist content review, safeguarding, consent and legal requirements are completed. Please use the general learning library instead.",
@@ -181,13 +181,13 @@ fun GuidedAssessmentScreen(dao: ReflectionSessionDao, ageGroup: String, language
             Modifier.fillMaxSize().background(Color(0xFFFAF9FC)).padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(assessmentText(language, Reflection saved), fontSize = 25.sp, fontWeight = FontWeight.Bold, color = AssessmentInk)
+            Text(assessmentText(language, "Reflection saved"), fontSize = 25.sp, fontWeight = FontWeight.Bold, color = AssessmentInk)
             Surface(color = AssessmentMist, shape = RoundedCornerShape(18.dp)) {
                 Text(savedSummary, Modifier.padding(16.dp), color = AssessmentInk, lineHeight = 21.sp)
             }
-            Text(assessmentText(language, This is a record of your own selections, not a psychological score, diagnosis, prediction or comparison with other people.), color = Color.Gray, fontSize = 12.sp, lineHeight = 18.sp)
+            Text(assessmentText(language, "This is a record of your own selections, not a psychological score, diagnosis, prediction or comparison with other people."), color = Color.Gray, fontSize = 12.sp, lineHeight = 18.sp)
             Button(onClick = { savedSummary = ""; selectedId = null; started = false; acknowledged = false }, modifier = Modifier.fillMaxWidth()) {
-                Text(assessmentText(language, Back to assessments))
+                Text(assessmentText(language, "Back to assessments"))
             }
         }
         return
@@ -204,7 +204,7 @@ fun GuidedAssessmentScreen(dao: ReflectionSessionDao, ageGroup: String, language
                 Text(assessmentText(language, selected.title), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = AssessmentInk)
                 Text("$answered of ${selected.prompts.size} responses selected", color = Color.Gray, fontSize = 12.sp)
                 LinearProgressIndicator(progress = answered.toFloat() / selected.prompts.size, modifier = Modifier.fillMaxWidth(), color = AssessmentPurple)
-                Text(assessmentText(language, Choose the response that best reflects your experience. There are no right or wrong answers.), color = Color.Gray, fontSize = 12.sp)
+                Text(assessmentText(language, "Choose the response that best reflects your experience. There are no right or wrong answers."), color = Color.Gray, fontSize = 12.sp)
             }
             item {
                 val prompt = selected.prompts[currentPromptIndex]
@@ -235,10 +235,10 @@ fun GuidedAssessmentScreen(dao: ReflectionSessionDao, ageGroup: String, language
                         onClick = { if (currentPromptIndex < selected.prompts.lastIndex) currentPromptIndex++ },
                         enabled = answers[prompt.id] != null && currentPromptIndex < selected.prompts.lastIndex,
                         modifier = Modifier.weight(1f)
-                    ) { Text(assessmentText(language, Next)) }
+                    ) { Text(assessmentText(language, "Next")) }
                 }
                 if (currentPromptIndex == selected.prompts.lastIndex) {
-                    Text(assessmentText(language, Your reflection), fontWeight = FontWeight.Bold, color = AssessmentInk, fontSize = 16.sp)
+                    Text(assessmentText(language, "Your reflection"), fontWeight = FontWeight.Bold, color = AssessmentInk, fontSize = 16.sp)
                     Text(assessmentText(language, selected.reflectionQuestion), fontWeight = FontWeight.SemiBold, color = AssessmentInk)
                     OutlinedTextField(
                         value = reflectionNote,
@@ -246,7 +246,7 @@ fun GuidedAssessmentScreen(dao: ReflectionSessionDao, ageGroup: String, language
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 2,
                         maxLines = 4,
-                        placeholder = { Text(assessmentText(language, Optional personal note (up to 500 characters))) }
+                        placeholder = { Text(assessmentText(language, "Optional personal note (up to 500 characters)")) }
                     )
                     Button(
                         onClick = {
@@ -286,8 +286,8 @@ fun GuidedAssessmentScreen(dao: ReflectionSessionDao, ageGroup: String, language
                         },
                         enabled = answered == selected.prompts.size && ageGroup == "18 years or older",
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text(assessmentText(language, Save my reflection)) }
-                    Text(assessmentText(language, Your answers are stored locally on this device. No score or diagnosis is generated.), color = Color.Gray, fontSize = 11.sp)
+                    ) { Text(assessmentText(language, "Save my reflection")) }
+                    Text(assessmentText(language, "Your answers are stored locally on this device. No score or diagnosis is generated."), color = Color.Gray, fontSize = 11.sp)
                 }
             }
         }
@@ -300,13 +300,13 @@ fun GuidedAssessmentScreen(dao: ReflectionSessionDao, ageGroup: String, language
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Text(assessmentText(language, Guided assessments), fontSize = 25.sp, fontWeight = FontWeight.Bold, color = AssessmentInk)
-            Text(assessmentText(language, Structured activities for self-discovery and personal reflection.), color = Color.Gray, fontSize = 13.sp)
+            Text(assessmentText(language, "Guided assessments"), fontSize = 25.sp, fontWeight = FontWeight.Bold, color = AssessmentInk)
+            Text(assessmentText(language, "Structured activities for self-discovery and personal reflection."), color = Color.Gray, fontSize = 13.sp)
         }
         item {
             Surface(color = AssessmentMist, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(assessmentText(language, Before you begin), color = AssessmentInk, fontWeight = FontWeight.Bold)
+                    Text(assessmentText(language, "Before you begin"), color = AssessmentInk, fontWeight = FontWeight.Bold)
                     Text(
                         "These A-Neuro-created activities are educational reflections, not standardised or clinically validated psychological instruments. They do not diagnose, measure a mental health condition or replace a qualified professional. Participation is optional; you may stop at any time.",
                         color = AssessmentInk, fontSize = 12.sp, lineHeight = 18.sp
@@ -320,7 +320,7 @@ fun GuidedAssessmentScreen(dao: ReflectionSessionDao, ageGroup: String, language
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(assessment.title, color = AssessmentInk, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     Text(assessment.description, color = Color.Gray, fontSize = 12.sp, lineHeight = 18.sp)
-                    Text(assessmentText(language, 5 prompts · about 3 minutes · no score), color = AssessmentPurple, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Text(assessmentText(language, "5 prompts · about 3 minutes · no score"), color = AssessmentPurple, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     Button(onClick = {
                         selectedId = assessment.id
                         currentPromptIndex = 0
@@ -328,7 +328,7 @@ fun GuidedAssessmentScreen(dao: ReflectionSessionDao, ageGroup: String, language
                         acknowledged = false
                         answers = emptyMap()
                         reflectionNote = ""
-                    }, modifier = Modifier.fillMaxWidth()) { Text(assessmentText(language, View activity)) }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(assessmentText(language, "View activity")) }
                     if (history.isNotEmpty()) {
                         Text("${history.size} saved reflection(s)", color = Color.Gray, fontSize = 11.sp)
                         history.take(3).forEach { entry ->
@@ -349,15 +349,15 @@ fun GuidedAssessmentScreen(dao: ReflectionSessionDao, ageGroup: String, language
     pendingHistoryDelete?.let { entry ->
         AlertDialog(
             onDismissRequest = { pendingHistoryDelete = null },
-            title = { Text(assessmentText(language, Delete saved reflection?)) },
-            text = { Text(assessmentText(language, This entry will be permanently deleted from this device. Your other reflections will remain unchanged.)) },
+            title = { Text(assessmentText(language, "Delete saved reflection?")) },
+            text = { Text(assessmentText(language, "This entry will be permanently deleted from this device. Your other reflections will remain unchanged.")) },
             confirmButton = {
                 TextButton(onClick = {
                     scope.launch { dao.deleteById(entry.id) }
                     pendingHistoryDelete = null
-                }) { Text(assessmentText(language, Delete reflection)) }
+                }) { Text(assessmentText(language, "Delete reflection")) }
             },
-            dismissButton = { TextButton(onClick = { pendingHistoryDelete = null }) { Text(assessmentText(language, Keep reflection)) } }
+            dismissButton = { TextButton(onClick = { pendingHistoryDelete = null }) { Text(assessmentText(language, "Keep reflection")) } }
         )
     }
 
@@ -367,13 +367,13 @@ fun GuidedAssessmentScreen(dao: ReflectionSessionDao, ageGroup: String, language
             title = { Text("Begin ${assessmentText(language, selected.title)}?") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(assessmentText(language, This optional activity contains five original reflection prompts. Your answers stay on this device.))
+                    Text(assessmentText(language, "This optional activity contains five original reflection prompts. Your answers stay on this device."))
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Checkbox(checked = acknowledged, onCheckedChange = { checked ->
                             acknowledged = checked
                             acknowledgementAt = if (checked) System.currentTimeMillis() else 0L
                         })
-                        Text(assessmentText(language, I understand this is not a validated psychological test or diagnosis.), fontSize = 12.sp)
+                        Text(assessmentText(language, "I understand this is not a validated psychological test or diagnosis."), fontSize = 12.sp)
                     }
                 }
             },
@@ -381,9 +381,9 @@ fun GuidedAssessmentScreen(dao: ReflectionSessionDao, ageGroup: String, language
                 TextButton(
                     onClick = { started = true },
                     enabled = acknowledged
-                ) { Text(assessmentText(language, Begin)) }
+                ) { Text(assessmentText(language, "Begin")) }
             },
-            dismissButton = { TextButton(onClick = { selectedId = null }) { Text(assessmentText(language, Not now)) }
+            dismissButton = { TextButton(onClick = { selectedId = null }) { Text(assessmentText(language, "Not now")) }
             }
         )
     }
