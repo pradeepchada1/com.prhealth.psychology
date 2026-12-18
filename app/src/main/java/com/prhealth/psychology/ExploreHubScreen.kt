@@ -673,9 +673,9 @@ private fun weeklySummaryText(language: String, value: String): String = when (v
     "A gentle look back" -> uiText(language, value, "గత వారాన్ని ప్రశాంతంగా పరిశీలించండి", "पिछले सप्ताह पर सहज नज़र")
     "What is one small thing you would like to carry into next week?" -> uiText(language, value, "వచ్చే వారంలో కొనసాగించాలనుకునే ఒక చిన్న విషయం ఏమిటి?", "अगले सप्ताह आप कौन-सी एक छोटी अच्छी बात जारी रखना चाहेंगे?")
     "This summary compares this seven-day period with the previous seven days where records exist. Changes do not establish causes or indicate a diagnosis. Practice counts are read from your existing on-device daily-practice history." -> uiText(language, value, "ఈ సారాంశం గత ఏడు రోజులను, అందుబాటులో ఉన్నప్పుడు అంతకుముందు ఏడు రోజులతో పోలుస్తుంది. మార్పులు కారణాలను నిర్ధారించవు లేదా రోగనిర్ధారణను సూచించవు. అభ్యాసాల సంఖ్య మీ పరికరంలోని రోజువారీ అభ్యాస చరిత్ర నుంచి తీసుకోబడుతుంది.", "यह सारांश पिछले सात दिनों की तुलना उपलब्ध होने पर उससे पहले के सात दिनों से करता है। बदलाव कारण या निदान सिद्ध नहीं करते। अभ्यासों की संख्या आपके डिवाइस के दैनिक अभ्यास इतिहास से ली जाती है।")
-    weeklySummaryText(language, "No entries this week") -> uiText(language, value, "ఈ వారం నమోదులు లేవు", "इस सप्ताह कोई प्रविष्टि नहीं")
-    weeklySummaryText(language, "No previous-week data to compare") -> uiText(language, value, "పోల్చడానికి గత వారం డేటా లేదు", "तुलना के लिए पिछले सप्ताह का डेटा नहीं")
-    weeklySummaryText(language, "About the same as last week") -> uiText(language, value, "గత వారంతో దాదాపు సమానం", "पिछले सप्ताह जैसा ही")
+    "No entries this week" -> uiText(language, value, "ఈ వారం నమోదులు లేవు", "इस सप्ताह कोई प्रविष्टि नहीं")
+    "No previous-week data to compare" -> uiText(language, value, "పోల్చడానికి గత వారం డేటా లేదు", "तुलना के लिए पिछले सप्ताह का डेटा नहीं")
+    "About the same as last week" -> uiText(language, value, "గత వారంతో దాదాపు సమానం", "पिछले सप्ताह जैसा ही")
     else -> value
 }
 
