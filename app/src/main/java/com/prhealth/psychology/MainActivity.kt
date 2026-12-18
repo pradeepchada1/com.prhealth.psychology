@@ -547,7 +547,8 @@ private fun HomeScreen(
             uiText(language, "I just want to check how I feel.", "నేను ఇప్పుడు ఎలా ఉన్నానో తెలుసుకోవాలి.", "मैं बस जानना चाहता/चाहती हूँ कि मैं कैसा महसूस कर रहा/रही हूँ।"),
             uiText(language, "I need some emotional support.", "నాకు కొంత భావోద్వేగ సహాయం కావాలి.", "मुझे थोड़े भावनात्मक सहारे की ज़रूरत है।"),
             uiText(language, "I want to understand myself better.", "నేను నన్ను మరింత బాగా అర్థం చేసుకోవాలనుకుంటున్నాను.", "मैं खुद को बेहतर समझना चाहता/चाहती हूँ।"),
-            uiText(language, "I want to explore my mental wellbeing.", "నా మానసిక శ్రేయస్సు గురించి తెలుసుకోవాలనుకుంటున్నాను.", "मैं अपने मानसिक स्वास्थ्य को समझना चाहता/चाहती हूँ।")
+            uiText(language, "I want to explore my mental wellbeing.", "నా మానసిక శ్రేయస్సు గురించి తెలుసుకోవాలనుకుంటున్నాను.", "मैं अपने मानसिक स्वास्थ्य को समझना चाहता/चाहती हूँ।"),
+            uiText(language, "I have very little energy today.", "ఈ రోజు నాకు చాలా తక్కువ శక్తి ఉంది.", "आज मुझमें बहुत कम ऊर्जा है।")
         )
         AlertDialog(
             onDismissRequest = { gentleOpen = false },
@@ -570,10 +571,14 @@ private fun HomeScreen(
                             )
                         }
                     }
-                    if (gentleChoice >= 0) Text(uiText(language, "You do not have to complete anything today. One breath, a little rest, or talking with someone you trust can be enough.", "ఈ రోజు ఏదీ పూర్తి చేయాల్సిన అవసరం లేదు. ఒకసారి నెమ్మదిగా శ్వాస తీసుకోవడం, కొంత విశ్రాంతి లేదా నమ్మకమైన వ్యక్తితో మాట్లాడటం సరిపోవచ్చు.", "आज कुछ भी पूरा करना ज़रूरी नहीं। एक साँस, थोड़ा आराम या किसी भरोसेमंद व्यक्ति से बात करना भी काफ़ी हो सकता है।"), color = BrandPurple, fontSize = 12.sp)
+                    if (gentleChoice == 4) {
+                        Text(uiText(language, "That is okay. Choose the one-tap mood check-in if you want. No streaks to maintain, no missed days to catch up, and no need to write anything.", "అది సరే. మీకు ఇష్టమైతే ఒక్క ట్యాప్‌తో భావ నమోదు చేయండి. కొనసాగించాల్సిన స్ట్రీక్‌లు లేవు, మిస్ అయిన రోజులను భర్తీ చేయాల్సిన అవసరం లేదు, ఏమీ రాయాల్సిన పనిలేదు.", "यह बिल्कुल ठीक है। चाहें तो एक-टैप मूड चेक-इन करें। कोई स्ट्रीक बनाए रखने या छूटे हुए दिन पूरे करने का दबाव नहीं, और कुछ लिखना भी ज़रूरी नहीं।"), color = BrandPurple, fontSize = 12.sp)
+                    } else if (gentleChoice >= 0) {
+                        Text(uiText(language, "You do not have to complete anything today. One breath, a little rest, or talking with someone you trust can be enough.", "ఈ రోజు ఏదీ పూర్తి చేయాల్సిన అవసరం లేదు. ఒకసారి నెమ్మదిగా శ్వాస తీసుకోవడం, కొంత విశ్రాంతి లేదా నమ్మకమైన వ్యక్తితో మాట్లాడటం సరిపోవచ్చు.", "आज कुछ भी पूरा करना ज़रूरी नहीं। एक साँस, थोड़ा आराम या किसी भरोसेमंद व्यक्ति से बात करना भी काफ़ी हो सकता है।"), color = BrandPurple, fontSize = 12.sp)
+                    }
                 }
             },
-            confirmButton = { if (gentleChoice >= 0) TextButton(onClick = { gentleOpen = false; when (gentleChoice) { 0 -> onMood(); 1 -> onSupport(); 2 -> onSelfDiscovery(); else -> onEmotionalWellbeing() } }) { Text(uiText(language, "Continue", "కొనసాగించండి", "आगे बढ़ें")) } },
+            confirmButton = { if (gentleChoice >= 0) TextButton(onClick = { gentleOpen = false; when (gentleChoice) { 0, 4 -> onMood(); 1 -> onSupport(); 2 -> onSelfDiscovery(); else -> onEmotionalWellbeing() } }) { Text(uiText(language, "Continue", "కొనసాగించండి", "आगे बढ़ें")) } },
             dismissButton = { TextButton(onClick = { gentleOpen = false }) { Text(uiText(language, "Not now", "ఇప్పుడు వద్దు", "अभी नहीं")) } },
             containerColor = Color.White
         )
