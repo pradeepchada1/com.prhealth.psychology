@@ -61,6 +61,9 @@ private fun MoodEntryContent(dao: MoodEntryDao, language: String) {
     var triggers by remember { mutableStateOf(setOf<String>()) }
     var note by remember { mutableStateOf("") }
     var savedMessage by remember { mutableStateOf("") }
+    var quickMood by remember { mutableStateOf<String?>(null) }
+    var quickSaved by remember { mutableStateOf(false) }
+    var showDetails by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -68,6 +71,47 @@ private fun MoodEntryContent(dao: MoodEntryDao, language: String) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
+            Surface(color = Color(0xFFEDE7F6), shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(uiText(language, "A quick check-in", "చిన్న భావ నమోదు", "एक छोटा चेक-इन"), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17243B))
+                    Text(uiText(language, "No writing or explanation needed. Just choose what feels closest.", "ఏమీ రాయాల్సిన లేదా వివరించాల్సిన అవసరం లేదు. మీకు దగ్గరగా అనిపించేదాన్ని ఎంచుకోండి.", "कुछ लिखने या समझाने की ज़रूरत नहीं। बस जो सबसे करीब लगे उसे चुनें।"), color = Color.Gray, fontSize = 12.sp)
+                    MoodOptions.chunked(3).forEach { rowOptions ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            rowOptions.forEach { option ->
+                                FilterChip(
+                                    selected = quickMood == option,
+                                    onClick = { quickMood = option; quickSaved = false },
+                                    label = { Text(uiText(language, option, when (option) { "Very low" -> "చాలా బాధగా"; "Low" -> "బాధగా"; "Okay" -> "పర్వాలేదు"; "Good" -> "బాగుంది"; else -> "చాలా బాగుంది" }, when (option) { "Very low" -> "बहुत उदास"; "Low" -> "उदास"; "Okay" -> "ठीक"; "Good" -> "अच्छा"; else -> "बहुत अच्छा" }), fontSize = 11.sp) }
+                                )
+                            }
+                        }
+                    }
+                    Button(
+                        onClick = {
+                            val selectedMood = quickMood ?: return@Button
+                            scope.launch {
+                                dao.insert(MoodEntryEntity(
+                                    mood = selectedMood,
+                                    intensity = when (selectedMood) { "Very low" -> 1; "Low" -> 2; "Okay" -> 3; "Good" -> 4; else -> 5 },
+                                    emotions = "",
+                                    triggers = "",
+                                    note = "",
+                                    createdAtEpochMillis = System.currentTimeMillis()
+                                ))
+                                quickSaved = true
+                            }
+                        },
+                        enabled = quickMood != null,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(uiText(language, "Save quick check-in", "త్వరిత నమోదు సేవ్ చేయండి", "क्विक चेक-इन सेव करें")) }
+                    if (quickSaved) Text(uiText(language, "Saved. That is enough for today.", "సేవ్ అయింది. ఈరోజుకు ఇది చాలు.", "सेव हो गया। आज के लिए इतना काफ़ी है।"), color = Color(0xFF168477), fontSize = 12.sp)
+                    TextButton(onClick = { showDetails = !showDetails }) {
+                        Text(if (showDetails) uiText(language, "Hide optional details", "ఐచ్ఛిక వివరాలను దాచండి", "वैकल्पिक विवरण छिपाएँ") else uiText(language, "Add details (optional)", "వివరాలు జోడించండి (ఐచ్ఛికం)", "विवरण जोड़ें (वैकल्पिक)"))
+                    }
+                }
+            }
+        }
+        if (showDetails) item {
             Surface(color = Color.White, shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(uiText(language, "How are you feeling today?", "ఈరోజు మీకు ఎలా అనిపిస్తోంది?", "आज आप कैसा महसूस कर रहे हैं?"), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17243B))
