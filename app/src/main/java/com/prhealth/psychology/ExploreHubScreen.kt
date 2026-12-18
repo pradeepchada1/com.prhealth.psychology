@@ -82,7 +82,7 @@ fun ExploreHubScreen(dao: ReflectionSessionDao, journalDao: JournalEntryDao, age
             "A-Neuro Companion" -> ManoviraCompanionScreen(journalDao, ageGroup)
             "Privacy & settings" -> PrivacySettingsScreen(onDeleteAll, onExportBackup, onImportBackup, onValidateBackup, backupStatus, backupHistoryJson, currentLanguage, onLanguageChange)
             "Self-discovery" -> PersonalityExploreScreen(dao, ageGroup)
-            "Stress & mindfulness" -> StressMindfulnessScreen(ageGroup, stressCheckInDao)
+            "Stress & mindfulness" -> StressMindfulnessScreen(ageGroup, stressCheckInDao, currentLanguage)
             "Emotion patterns" -> EmotionPatternsDashboard(moodDao)
             "My recommendations" -> PersonalizedWellnessRecommendationsScreen(ageGroup, moodDao, stressCheckInDao, sleepDao) { section = it; onSectionChange(it) }
             "Weekly personal summary" -> PersonalizedWeeklySummaryScreen(ageGroup, moodDao, stressCheckInDao, sleepDao, dao)
