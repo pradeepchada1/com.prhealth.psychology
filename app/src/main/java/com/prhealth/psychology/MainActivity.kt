@@ -543,7 +543,12 @@ private fun HomeScreen(
         }
     }
     if (gentleOpen) {
-        val choices = listOf("I just want to check how I feel.", "I need some emotional support.", "I want to understand myself better.", "I want to explore my mental wellbeing.")
+        val choices = listOf(
+            uiText(language, "I just want to check how I feel.", "నేను ఇప్పుడు ఎలా ఉన్నానో తెలుసుకోవాలి.", "मैं बस जानना चाहता/चाहती हूँ कि मैं कैसा महसूस कर रहा/रही हूँ।"),
+            uiText(language, "I need some emotional support.", "నాకు కొంత భావోద్వేగ సహాయం కావాలి.", "मुझे थोड़े भावनात्मक सहारे की ज़रूरत है।"),
+            uiText(language, "I want to understand myself better.", "నేను నన్ను మరింత బాగా అర్థం చేసుకోవాలనుకుంటున్నాను.", "मैं खुद को बेहतर समझना चाहता/चाहती हूँ।"),
+            uiText(language, "I want to explore my mental wellbeing.", "నా మానసిక శ్రేయస్సు గురించి తెలుసుకోవాలనుకుంటున్నాను.", "मैं अपने मानसिक स्वास्थ्य को समझना चाहता/चाहती हूँ।")
+        )
         AlertDialog(
             onDismissRequest = { gentleOpen = false },
             title = { Text(uiText(language, "What would feel helpful today?", "ఈ రోజు మీకు ఏది సహాయకరంగా ఉంటుంది?", "आज आपको किस चीज़ से मदद मिलेगी?")) },
@@ -551,7 +556,19 @@ private fun HomeScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(uiText(language, "Choose only what feels right. You can stop at any time. No details are required.", "మీకు సరైనదనిపించినదే ఎంచుకోండి. ఎప్పుడైనా ఆపవచ్చు. వివరాలు అవసరం లేదు.", "जो सही लगे वही चुनें। आप कभी भी रुक सकते हैं। कोई विवरण ज़रूरी नहीं है।"), color = Color.Gray, fontSize = 12.sp)
                     choices.forEachIndexed { index, choice ->
-                        OutlinedButton(onClick = { gentleChoice = index }, modifier = Modifier.fillMaxWidth()) { Text(choice, fontSize = 12.sp) }
+                        OutlinedButton(
+                            onClick = { gentleChoice = index },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = if (gentleChoice == index) BrandPurple.copy(alpha = 0.10f) else Color.White,
+                                contentColor = if (gentleChoice == index) BrandPurple else Ink
+                            )
+                        ) {
+                            Text(
+                                text = if (gentleChoice == index) "✓  $choice" else choice,
+                                fontSize = 12.sp
+                            )
+                        }
                     }
                     if (gentleChoice >= 0) Text(uiText(language, "You do not have to complete anything today. One breath, a little rest, or talking with someone you trust can be enough.", "ఈ రోజు ఏదీ పూర్తి చేయాల్సిన అవసరం లేదు. ఒకసారి నెమ్మదిగా శ్వాస తీసుకోవడం, కొంత విశ్రాంతి లేదా నమ్మకమైన వ్యక్తితో మాట్లాడటం సరిపోవచ్చు.", "आज कुछ भी पूरा करना ज़रूरी नहीं। एक साँस, थोड़ा आराम या किसी भरोसेमंद व्यक्ति से बात करना भी काफ़ी हो सकता है।"), color = BrandPurple, fontSize = 12.sp)
                 }
