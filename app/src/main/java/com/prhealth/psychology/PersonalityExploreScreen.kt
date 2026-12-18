@@ -21,6 +21,53 @@ import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
 
+
+private fun personalityText(language: String, value: String): String {
+    if (language == "తెలుగు") return mapOf(
+        "A safer path for younger users" to "యువ వినియోగదారుల కోసం మరింత సురక్షితమైన మార్గం",
+        "Personality questionnaires are not enabled for this age group in this early build. Youth-specific activities require specialist design, age-appropriate validation, safeguarding and consent review before release." to "ఈ ప్రారంభ సంస్కరణలో ఈ వయస్సు వారికి వ్యక్తిత్వ ప్రశ్నావళులు అందుబాటులో లేవు. యువతకు సంబంధించిన కార్యకలాపాలకు నిపుణుల రూపకల్పన, వయస్సుకు తగిన ధృవీకరణ, భద్రత మరియు సమ్మతి సమీక్ష అవసరం.",
+        "Self-discovery" to "ఆత్మాన్వేషణ",
+        "Explore everyday preferences and personal patterns." to "రోజువారీ అభిరుచులు మరియు వ్యక్తిగత అలవాట్లను తెలుసుకోండి.",
+        "Everyday self-reflection" to "రోజువారీ స్వీయ పరిశీలన",
+        "8 prompts · about 3 minutes · saved privately on this device" to "8 ప్రశ్నలు · సుమారు 3 నిమిషాలు · ఈ పరికరంలోనే భద్రంగా నిల్వ",
+        "Reflect on curiosity, planning, social energy and adaptability. There are no right or wrong answers." to "ఆసక్తి, ప్రణాళిక, సామాజిక చురుకుదనం మరియు అనుకూలత గురించి ఆలోచించండి. సరైన లేదా తప్పు సమాధానాలు లేవు.",
+        "Start reflection" to "పరిశీలన ప్రారంభించండి",
+        "What this activity is — and isn't" to "ఈ కార్యకలాపం ఏమిటి — ఏమి కాదు",
+        "Previous reflections" to "మునుపటి పరిశీలనలు",
+        "Your completed reflections will appear here." to "మీరు పూర్తి చేసిన పరిశీలనలు ఇక్కడ కనిపిస్తాయి.",
+        "Delete reflection" to "పరిశీలన తొలగించండి",
+        "Your answers are personal information. You can delete individual saved reflections at any time." to "మీ సమాధానాలు వ్యక్తిగత సమాచారం. మీరు ఎప్పుడైనా సేవ్ చేసిన పరిశీలనలను తొలగించవచ్చు.",
+        "Complete reflection" to "పరిశీలన పూర్తి చేయండి",
+        "Cancel" to "రద్దు చేయండి",
+        "Reflection complete" to "పరిశీలన పూర్తయింది",
+        "Back to self-discovery" to "ఆత్మాన్వేషణకు తిరిగి వెళ్లండి",
+        "Reflection saved" to "పరిశీలన సేవ్ అయింది",
+        "Save reflection" to "పరిశీలనను సేవ్ చేయండి"
+    )[value] ?: value
+    if (language == "हिन्दी") return mapOf(
+        "A safer path for younger users" to "कम उम्र के उपयोगकर्ताओं के लिए सुरक्षित विकल्प",
+        "Personality questionnaires are not enabled for this age group in this early build. Youth-specific activities require specialist design, age-appropriate validation, safeguarding and consent review before release." to "इस शुरुआती संस्करण में इस आयु वर्ग के लिए व्यक्तित्व प्रश्नावली उपलब्ध नहीं हैं। युवाओं के लिए गतिविधियों को जारी करने से पहले विशेषज्ञ डिज़ाइन, आयु-अनुकूल सत्यापन, सुरक्षा और सहमति की समीक्षा आवश्यक है।",
+        "Self-discovery" to "आत्म-खोज",
+        "Explore everyday preferences and personal patterns." to "अपनी रोज़मर्रा की पसंद और व्यक्तिगत तरीकों को समझें।",
+        "Everyday self-reflection" to "रोज़मर्रा का आत्म-चिंतन",
+        "8 prompts · about 3 minutes · saved privately on this device" to "8 प्रश्न · लगभग 3 मिनट · इसी डिवाइस पर निजी रूप से सुरक्षित",
+        "Reflect on curiosity, planning, social energy and adaptability. There are no right or wrong answers." to "जिज्ञासा, योजना, सामाजिक ऊर्जा और अनुकूलन पर विचार करें। कोई सही या गलत उत्तर नहीं है।",
+        "Start reflection" to "चिंतन शुरू करें",
+        "What this activity is — and isn't" to "यह गतिविधि क्या है — और क्या नहीं",
+        "Previous reflections" to "पिछले चिंतन",
+        "Your completed reflections will appear here." to "आपके पूरे किए गए चिंतन यहाँ दिखाई देंगे।",
+        "Delete reflection" to "चिंतन हटाएँ",
+        "Your answers are personal information. You can delete individual saved reflections at any time." to "आपके उत्तर निजी जानकारी हैं। आप किसी भी समय सहेजे गए चिंतन हटा सकते हैं।",
+        "Complete reflection" to "चिंतन पूरा करें",
+        "Cancel" to "रद्द करें",
+        "Reflection complete" to "चिंतन पूरा हुआ",
+        "Back to self-discovery" to "आत्म-खोज पर वापस जाएँ",
+        "Reflection saved" to "चिंतन सहेजा गया",
+        "Save reflection" to "चिंतन सहेजें"
+    )[value] ?: value
+    return value
+}
+
 private data class ReflectionPrompt(
     val id: String,
     val theme: String,
@@ -52,7 +99,7 @@ private val ReflectionLavender = Color(0xFFEDE7F6)
 private val ReflectionInk = Color(0xFF17243B)
 
 @Composable
-fun PersonalityExploreScreen(dao: ReflectionSessionDao, ageGroup: String) {
+fun PersonalityExploreScreen(dao: ReflectionSessionDao, ageGroup: String, language: String = "English") {
     val sessions by dao.observeAll().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var started by remember { mutableStateOf(false) }
@@ -66,7 +113,7 @@ fun PersonalityExploreScreen(dao: ReflectionSessionDao, ageGroup: String) {
             Modifier.fillMaxSize().background(Color(0xFFFAF9FC)).padding(24.dp),
             verticalArrangement = Arrangement.Center
         ) {
-            Text("A safer path for younger users", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = ReflectionInk)
+            Text(personalityText(language, "A safer path for younger users", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = ReflectionInk)
             Spacer(Modifier.height(10.dp))
             Text(
                 "Personality questionnaires are not enabled for this age group in this early build. Youth-specific activities require specialist design, age-appropriate validation, safeguarding and consent review before release.",
@@ -83,7 +130,8 @@ fun PersonalityExploreScreen(dao: ReflectionSessionDao, ageGroup: String) {
             activity = selectedActivity!!,
             dao = dao,
             ageGroup = ageGroup,
-            onBack = { selectedActivity = null }
+            onBack = { selectedActivity = null },
+            language = language
         )
         return
     }
@@ -91,6 +139,7 @@ fun PersonalityExploreScreen(dao: ReflectionSessionDao, ageGroup: String) {
     if (showResult) {
         ReflectionResultScreen(
             summary = latestSummary,
+            language = language,
             onDone = {
                 showResult = false
                 started = false
@@ -105,6 +154,7 @@ fun PersonalityExploreScreen(dao: ReflectionSessionDao, ageGroup: String) {
             answers = answers,
             onAnswer = { id, value -> answers = answers + (id to value) },
             onCancel = { started = false },
+            language = language,
             onSave = {
                 val summary = buildReflectionSummary(answers)
                 val serialized = ReflectionPrompts.joinToString(";") { prompt -> "${prompt.id}:${answers[prompt.id] ?: 0}" }
@@ -191,7 +241,8 @@ private fun ReflectionQuestionnaire(
     answers: Map<String, Int>,
     onAnswer: (String, Int) -> Unit,
     onCancel: () -> Unit,
-    onSave: () -> Unit
+    onSave: () -> Unit,
+    language: String
 ) {
     val answeredCount = answers.values.count { it in 1..5 }
     LazyColumn(
@@ -212,15 +263,15 @@ private fun ReflectionQuestionnaire(
         items(ReflectionPrompts, key = { it.id }) { prompt ->
             Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(prompt.theme.uppercase(), color = ReflectionPurple, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 1.sp)
-                    Text(prompt.question, color = ReflectionInk, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 21.sp)
+                    Text(personalityText(language, prompt.theme).uppercase(), color = ReflectionPurple, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 1.sp)
+                    Text(personalityText(language, prompt.question), color = ReflectionInk, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 21.sp)
                     ReflectionScale.forEachIndexed { index, label ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             RadioButton(
                                 selected = answers[prompt.id] == index + 1,
                                 onClick = { onAnswer(prompt.id, index + 1) }
                             )
-                            Text(label, color = ReflectionInk, fontSize = 12.sp)
+                            Text(personalityText(language, label), color = ReflectionInk, fontSize = 12.sp)
                         }
                     }
                 }
@@ -255,7 +306,7 @@ private fun buildReflectionSummary(answers: Map<String, Int>): String {
 }
 
 @Composable
-private fun ReflectionResultScreen(summary: String, onDone: () -> Unit) {
+private fun ReflectionResultScreen(summary: String, onDone: () -> Unit, language: String) {
     Column(
         Modifier.fillMaxSize().background(Color(0xFFFAF9FC)).padding(24.dp),
         verticalArrangement = Arrangement.Center
@@ -327,7 +378,8 @@ private fun SelfDiscoveryActivityScreen(
     activity: SelfDiscoveryActivity,
     dao: ReflectionSessionDao,
     ageGroup: String,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    language: String
 ) {
     val sessions by dao.observeAll().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
@@ -345,7 +397,7 @@ private fun SelfDiscoveryActivityScreen(
     }
     LazyColumn(Modifier.fillMaxSize().background(Color(0xFFFAF9FC)), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Text(activity.title, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = ReflectionInk)
+            Text(personalityText(language, activity.title), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = ReflectionInk)
             Text("$count of 6 answered · There are no right or wrong answers.", color = Color.Gray, fontSize = 12.sp)
             LinearProgressIndicator(progress = count / 6f, modifier = Modifier.fillMaxWidth(), color = ReflectionPurple)
         }
@@ -353,7 +405,7 @@ private fun SelfDiscoveryActivityScreen(
             Surface(color = Color.White, shape = RoundedCornerShape(17.dp)) {
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("REFLECTION ${index + 1}", color = ReflectionPurple, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-                    Text(activity.prompts[index], color = ReflectionInk, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp)
+                    Text(personalityText(language, activity.prompts[index]), color = ReflectionInk, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp)
                     ReflectionScale.forEachIndexed { option, label ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             RadioButton(selected = answers[index] == option + 1, onClick = { answers = answers + (index to option + 1) })
