@@ -184,33 +184,33 @@ fun PersonalityExploreScreen(dao: ReflectionSessionDao, ageGroup: String, langua
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Text("Self-discovery", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = ReflectionInk)
-            Text("Explore everyday preferences and personal patterns.", color = Color.Gray, fontSize = 13.sp)
+            Text(personalityText(language, "Self-discovery"), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = ReflectionInk)
+            Text(personalityText(language, "Explore everyday preferences and personal patterns."), color = Color.Gray, fontSize = 13.sp)
         }
         item {
             Surface(color = ReflectionLavender, shape = RoundedCornerShape(22.dp)) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Text("Everyday self-reflection", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = ReflectionInk)
-                    Text("8 prompts · about 3 minutes · saved privately on this device", color = ReflectionInk.copy(alpha = .75f), fontSize = 12.sp)
-                    Text("Reflect on curiosity, planning, social energy and adaptability. There are no right or wrong answers.", color = ReflectionInk, fontSize = 14.sp, lineHeight = 20.sp)
+                    Text(personalityText(language, "Everyday self-reflection"), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = ReflectionInk)
+                    Text(personalityText(language, "8 prompts · about 3 minutes · saved privately on this device"), color = ReflectionInk.copy(alpha = .75f), fontSize = 12.sp)
+                    Text(personalityText(language, "Reflect on curiosity, planning, social energy and adaptability. There are no right or wrong answers."), color = ReflectionInk, fontSize = 14.sp, lineHeight = 20.sp)
                     Button(onClick = { started = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
-                        Text("Start reflection")
+                        Text(personalityText(language, "Start reflection"))
                     }
                 }
             }
         }
         item {
-            Text("What this activity is — and isn't", fontWeight = FontWeight.Bold, color = ReflectionInk, fontSize = 17.sp)
+            Text(personalityText(language, "What this activity is — and isn't"), fontWeight = FontWeight.Bold, color = ReflectionInk, fontSize = 17.sp)
             Text(
                 "This is an original, informal reflection activity created for personal exploration. It is not a validated personality test, clinical assessment, diagnosis or comparison with other people. Its themes are prompts for discussion with yourself, not measured traits.",
                 color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp
             )
         }
-        item { Text("Previous reflections", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = ReflectionInk) }
+        item { Text(personalityText(language, "Previous reflections"), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = ReflectionInk) }
         if (sessions.isEmpty()) {
             item {
                 Surface(color = Color.White, shape = RoundedCornerShape(16.dp)) {
-                    Text("Your completed reflections will appear here.", modifier = Modifier.padding(18.dp), color = Color.Gray)
+                    Text(personalityText(language, "Your completed reflections will appear here."), modifier = Modifier.padding(18.dp), color = Color.Gray)
                 }
             }
         } else {
@@ -218,20 +218,20 @@ fun PersonalityExploreScreen(dao: ReflectionSessionDao, ageGroup: String, langua
                 Surface(color = Color.White, shape = RoundedCornerShape(16.dp)) {
                     Column(Modifier.padding(15.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Everyday self-reflection", modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold, color = ReflectionInk)
+                            Text(personalityText(language, "Everyday self-reflection"), modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold, color = ReflectionInk)
                             IconButton(onClick = { scope.launch { dao.deleteById(session.id) } }) {
                                 Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete reflection", tint = Color.Gray)
                             }
                         }
                         Text(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(session.completedAtEpochMillis)), color = Color.Gray, fontSize = 11.sp)
-                        Text("Content version: ${session.contentVersion} · No acknowledgement step was used", color = Color.Gray, fontSize = 10.sp)
+                        Text(personalityText(language, "Content version: ${session.contentVersion} · No acknowledgement step was used"), color = Color.Gray, fontSize = 10.sp)
                         Text(session.reflectionSummary, color = Color(0xFF505867), fontSize = 12.sp, lineHeight = 18.sp, maxLines = 4)
                     }
                 }
             }
         }
         item {
-            Text("Your answers are personal information. You can delete individual saved reflections at any time.", color = Color.Gray, fontSize = 11.sp)
+            Text(personalityText(language, "Your answers are personal information. You can delete individual saved reflections at any time."), color = Color.Gray, fontSize = 11.sp)
         }
     }
 }
@@ -251,8 +251,8 @@ private fun ReflectionQuestionnaire(
         verticalArrangement = Arrangement.spacedBy(13.dp)
     ) {
         item {
-            Text("Everyday self-reflection", fontSize = 23.sp, fontWeight = FontWeight.Bold, color = ReflectionInk)
-            Text("$answeredCount of ${ReflectionPrompts.size} answered", color = Color.Gray, fontSize = 12.sp)
+            Text(personalityText(language, "Everyday self-reflection"), fontSize = 23.sp, fontWeight = FontWeight.Bold, color = ReflectionInk)
+            Text(personalityText(language, "$answeredCount of ${ReflectionPrompts.size} answered"), color = Color.Gray, fontSize = 12.sp)
             LinearProgressIndicator(
                 progress = answeredCount.toFloat() / ReflectionPrompts.size,
                 modifier = Modifier.fillMaxWidth(),
@@ -278,15 +278,15 @@ private fun ReflectionQuestionnaire(
             }
         }
         item {
-            Text("Answer based on what is generally true for you, not just today.", color = Color.Gray, fontSize = 12.sp)
+            Text(personalityText(language, "Answer based on what is generally true for you, not just today."), color = Color.Gray, fontSize = 12.sp)
             Spacer(Modifier.height(4.dp))
             Button(
                 onClick = onSave,
                 enabled = answeredCount == ReflectionPrompts.size,
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(14.dp)
-            ) { Text("Complete reflection") }
-            TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
+            ) { Text(personalityText(language, "Complete reflection")) }
+            TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text(personalityText(language, "Cancel")) }
         }
     }
 }
@@ -311,7 +311,7 @@ private fun ReflectionResultScreen(summary: String, onDone: () -> Unit, language
         Modifier.fillMaxSize().background(Color(0xFFFAF9FC)).padding(24.dp),
         verticalArrangement = Arrangement.Center
     ) {
-        Text("Reflection complete", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = ReflectionInk)
+        Text(personalityText(language, "Reflection complete"), fontSize = 25.sp, fontWeight = FontWeight.Bold, color = ReflectionInk)
         Spacer(Modifier.height(12.dp))
         Surface(color = ReflectionLavender, shape = RoundedCornerShape(20.dp)) {
             Text(summary, modifier = Modifier.padding(18.dp), color = ReflectionInk, fontSize = 14.sp, lineHeight = 22.sp)
@@ -322,7 +322,7 @@ private fun ReflectionResultScreen(summary: String, onDone: () -> Unit, language
             color = Color.Gray, fontSize = 12.sp, lineHeight = 18.sp
         )
         Spacer(Modifier.height(20.dp))
-        Button(onClick = onDone, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("Back to self-discovery") }
+        Button(onClick = onDone, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text(personalityText(language, "Back to self-discovery")) }
     }
 }
 
@@ -388,23 +388,23 @@ private fun SelfDiscoveryActivityScreen(
     val count = answers.values.count { it in 1..5 }
     if (saved) {
         Column(Modifier.fillMaxSize().background(Color(0xFFFAF9FC)).padding(24.dp), verticalArrangement = Arrangement.Center) {
-            Text("Reflection saved", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = ReflectionInk)
-            Text("Your responses are saved locally. You can revisit or delete this reflection in Reflection History.", color = Color.Gray, lineHeight = 21.sp)
+            Text(personalityText(language, "Reflection saved"), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = ReflectionInk)
+            Text(personalityText(language, "Your responses are saved locally. You can revisit or delete this reflection in Reflection History."), color = Color.Gray, lineHeight = 21.sp)
             Spacer(Modifier.height(18.dp))
-            Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Back to self-discovery") }
+            Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text(personalityText(language, "Back to self-discovery")) }
         }
         return
     }
     LazyColumn(Modifier.fillMaxSize().background(Color(0xFFFAF9FC)), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Text(personalityText(language, activity.title), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = ReflectionInk)
-            Text("$count of 6 answered · There are no right or wrong answers.", color = Color.Gray, fontSize = 12.sp)
+            Text(personalityText(language, "$count of 6 answered · There are no right or wrong answers."), color = Color.Gray, fontSize = 12.sp)
             LinearProgressIndicator(progress = count / 6f, modifier = Modifier.fillMaxWidth(), color = ReflectionPurple)
         }
         items(activity.prompts.size) { index ->
             Surface(color = Color.White, shape = RoundedCornerShape(17.dp)) {
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("REFLECTION ${index + 1}", color = ReflectionPurple, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                    Text(personalityText(language, "REFLECTION ${index + 1}"), color = ReflectionPurple, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                     Text(personalityText(language, activity.prompts[index]), color = ReflectionInk, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp)
                     ReflectionScale.forEachIndexed { option, label ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -416,7 +416,7 @@ private fun SelfDiscoveryActivityScreen(
             }
         }
         item {
-            Text("This is a personal reflection exercise, not a psychological test, clinical assessment, diagnosis or measure of self-worth.", color = Color.Gray, fontSize = 12.sp, lineHeight = 18.sp)
+            Text(personalityText(language, "This is a personal reflection exercise, not a psychological test, clinical assessment, diagnosis or measure of self-worth."), color = Color.Gray, fontSize = 12.sp, lineHeight = 18.sp)
             Button(
                 onClick = {
                     val summary = activity.prompts.mapIndexed { index, prompt ->
@@ -438,12 +438,12 @@ private fun SelfDiscoveryActivityScreen(
                 },
                 enabled = count == 6,
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Save reflection") }
-            TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
+            ) { Text(personalityText(language, "Save reflection")) }
+            TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text(personalityText(language, "Cancel")) }
         }
         item {
             val previous = sessions.filter { it.activityId == activity.id }
-            if (previous.isNotEmpty()) Text("${previous.size} previous reflection(s) saved", color = Color.Gray, fontSize = 11.sp)
+            if (previous.isNotEmpty()) Text(personalityText(language, "${previous.size} previous reflection(s) saved"), color = Color.Gray, fontSize = 11.sp)
         }
     }
 }
