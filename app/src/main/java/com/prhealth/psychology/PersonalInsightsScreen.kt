@@ -291,7 +291,7 @@ fun PersonalInsightsScreen(
                     Text(insightsText(language, "Weekly review"), color = InsightInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     Text(insightsText(language, "A week-by-week view of the ratings you saved. Weeks begin on Monday."), color = Color.Gray, fontSize = 11.sp)
                     weeklySummaries.forEach { period ->
-                        PeriodInsightRow(period)
+                        PeriodInsightRow(period, language)
                     }
                     Divider(color = InsightMist)
                     Text(insightsText(language, "Monthly review"), color = InsightInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
@@ -455,7 +455,7 @@ private data class PeriodInsight(
 )
 
 @Composable
-private fun PeriodInsightRow(period: PeriodInsight) {
+private fun PeriodInsightRow(period: PeriodInsight, language: String) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(period.label, color = InsightInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
