@@ -28,6 +28,32 @@ private val MoodOptions = listOf("Very low", "Low", "Okay", "Good", "Great")
 private val EmotionOptions = listOf("Calm", "Happy", "Anxious", "Sad", "Frustrated", "Hopeful", "Lonely", "Grateful", "Overwhelmed")
 private val TriggerOptions = listOf("Work or study", "Relationships", "Health", "Money", "Family", "Sleep", "Uncertainty", "Something positive")
 
+private fun moodScreenText(language: String, value: String): String {
+    val telugu = mapOf(
+        "Mood" to "భావాలు", "Journal" to "డైరీ",
+        "Very low" to "చాలా బాధగా", "Low" to "బాధగా", "Okay" to "పర్వాలేదు", "Good" to "బాగుంది", "Great" to "చాలా బాగుంది",
+        "Calm" to "ప్రశాంతంగా", "Happy" to "సంతోషంగా", "Anxious" to "ఆందోళనగా", "Sad" to "విచారంగా", "Frustrated" to "నిరాశగా", "Hopeful" to "ఆశతో", "Lonely" to "ఒంటరిగా", "Grateful" to "కృతజ్ఞతతో", "Overwhelmed" to "ఒత్తిడిగా",
+        "Work or study" to "పని లేదా చదువు", "Relationships" to "సంబంధాలు", "Health" to "ఆరోగ్యం", "Money" to "డబ్బు", "Family" to "కుటుంబం", "Sleep" to "నిద్ర", "Uncertainty" to "అనిశ్చితి", "Something positive" to "మంచి విషయం",
+        "How strong does this feeling feel?" to "ఈ భావన ఎంత బలంగా ఉంది?", "Feeling intensity" to "భావ తీవ్రత", "Emotions" to "భావాలు", "Possible influences" to "ప్రభావితం చేసిన అంశాలు",
+        "No mood entries yet. Your check-ins will appear here." to "ఇంకా భావ నమోదు లేదు. మీ నమోదులు ఇక్కడ కనిపిస్తాయి.",
+        "Mood entries are personal reflections, not clinical measurements or a diagnosis." to "భావ నమోదులు వ్యక్తిగత ఆత్మపరిశీలన కోసం మాత్రమే; ఇవి వైద్య కొలతలు లేదా రోగ నిర్ధారణ కావు."
+    )
+    val hindi = mapOf(
+        "Mood" to "मूड", "Journal" to "डायरी",
+        "Very low" to "बहुत उदास", "Low" to "उदास", "Okay" to "ठीक", "Good" to "अच्छा", "Great" to "बहुत अच्छा",
+        "Calm" to "शांत", "Happy" to "खुश", "Anxious" to "चिंतित", "Sad" to "उदास", "Frustrated" to "हताश", "Hopeful" to "आशावान", "Lonely" to "अकेला महसूस करना", "Grateful" to "आभारी", "Overwhelmed" to "बहुत दबाव महसूस करना",
+        "Work or study" to "काम या पढ़ाई", "Relationships" to "रिश्ते", "Health" to "स्वास्थ्य", "Money" to "पैसे", "Family" to "परिवार", "Sleep" to "नींद", "Uncertainty" to "अनिश्चितता", "Something positive" to "कुछ अच्छा",
+        "How strong does this feeling feel?" to "यह भावना कितनी तीव्र है?", "Feeling intensity" to "भावना की तीव्रता", "Emotions" to "भावनाएँ", "Possible influences" to "संभावित प्रभाव",
+        "No mood entries yet. Your check-ins will appear here." to "अभी कोई मूड प्रविष्टि नहीं है। आपके चेक-इन यहाँ दिखेंगे।",
+        "Mood entries are personal reflections, not clinical measurements or a diagnosis." to "मूड प्रविष्टियाँ व्यक्तिगत आत्मचिंतन हैं, चिकित्सकीय माप या निदान नहीं।"
+    )
+    return when (language.lowercase()) {
+        "telugu" -> telugu[value] ?: value
+        "hindi" -> hindi[value] ?: value
+        else -> value
+    }
+}
+
 @Composable
 fun MoodJournalScreen(moodDao: MoodEntryDao, journalDao: JournalEntryDao, language: String = "English") {
     var section by remember { mutableStateOf("Mood") }
@@ -41,7 +67,7 @@ fun MoodJournalScreen(moodDao: MoodEntryDao, journalDao: JournalEntryDao, langua
                     FilterChip(
                         selected = section == item,
                         onClick = { section = item },
-                        label = { Text(item) }
+                        label = { Text(moodScreenText(language, item)) }
                     )
                 }
             }
@@ -118,17 +144,17 @@ private fun MoodEntryContent(dao: MoodEntryDao, language: String) {
                     MoodOptions.forEach { option ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             RadioButton(selected = mood == option, onClick = { mood = option })
-                            Text(option, color = Color(0xFF17243B))
+                            Text(moodScreenText(language, option), color = Color(0xFF17243B))
                         }
                     }
-                    Text("How strong does this feeling feel?  ${intensity.toInt()}/5", fontWeight = FontWeight.SemiBold, color = Color(0xFF17243B))
+                    Text("${moodScreenText(language, "How strong does this feeling feel?")}  ${intensity.toInt()}/5", fontWeight = FontWeight.SemiBold, color = Color(0xFF17243B))
                     Slider(value = intensity, onValueChange = { intensity = it }, valueRange = 1f..5f, steps = 3)
                     Text(uiText(language, "Emotions you notice", "మీరు గమనించిన భావాలు", "आपने जो भावनाएँ महसूस कीं"), fontWeight = FontWeight.SemiBold, color = Color(0xFF17243B))
-                    ChoiceChips(EmotionOptions, emotions) { value ->
+                    ChoiceChips(EmotionOptions, emotions, language) { value ->
                         emotions = if (value in emotions) emotions - value else emotions + value
                     }
                     Text(uiText(language, "Anything that may have influenced your mood?", "మీ మానసిక స్థితిపై ప్రభావం చూపిన విషయం ఏదైనా ఉందా?", "क्या किसी बात ने आपके मूड को प्रभावित किया?"), fontWeight = FontWeight.SemiBold, color = Color(0xFF17243B))
-                    ChoiceChips(TriggerOptions, triggers) { value ->
+                    ChoiceChips(TriggerOptions, triggers, language) { value ->
                         triggers = if (value in triggers) triggers - value else triggers + value
                     }
                     OutlinedTextField(
@@ -167,20 +193,20 @@ private fun MoodEntryContent(dao: MoodEntryDao, language: String) {
         }
         item { Text(uiText(language, "Recent check-ins", "ఇటీవలి నమోదులు", "हाल के चेक-इन"), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17243B)) }
         if (entries.isEmpty()) {
-            item { EmptyMessage("No mood entries yet. Your check-ins will appear here.") }
+            item { EmptyMessage(moodScreenText(language, "No mood entries yet. Your check-ins will appear here.")) }
         } else {
             items(entries, key = { it.id }) { entry ->
-                MoodHistoryCard(entry = entry, onDelete = { scope.launch { dao.deleteById(entry.id) } })
+                MoodHistoryCard(entry = entry, language = language, onDelete = { scope.launch { dao.deleteById(entry.id) } })
             }
         }
         item {
-            Text("Mood entries are personal reflections, not clinical measurements or a diagnosis.", color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
+            Text(moodScreenText(language, "Mood entries are personal reflections, not clinical measurements or a diagnosis."), color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
         }
     }
 }
 
 @Composable
-private fun ChoiceChips(options: List<String>, selected: Set<String>, onToggle: (String) -> Unit) {
+private fun ChoiceChips(options: List<String>, selected: Set<String>, language: String, onToggle: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         options.chunked(3).forEach { rowOptions ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -188,7 +214,7 @@ private fun ChoiceChips(options: List<String>, selected: Set<String>, onToggle: 
                     FilterChip(
                         selected = option in selected,
                         onClick = { onToggle(option) },
-                        label = { Text(option, fontSize = 11.sp) }
+                        label = { Text(moodScreenText(language, option), fontSize = 11.sp) }
                     )
                 }
             }
@@ -197,24 +223,24 @@ private fun ChoiceChips(options: List<String>, selected: Set<String>, onToggle: 
 }
 
 @Composable
-private fun MoodHistoryCard(entry: MoodEntryEntity, onDelete: () -> Unit) {
+private fun MoodHistoryCard(entry: MoodEntryEntity, language: String, onDelete: () -> Unit) {
     Surface(color = Color.White, shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(entry.mood, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold, color = Color(0xFF7052A3))
+                Text(moodScreenText(language, entry.mood), modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold, color = Color(0xFF7052A3))
                 Text(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(entry.createdAtEpochMillis)), color = Color.Gray, fontSize = 10.sp)
                 IconButton(onClick = onDelete) { Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete check-in", tint = Color.Gray) }
             }
-            Text("Feeling intensity: ${entry.intensity}/5", color = Color(0xFF17243B), fontSize = 12.sp)
-            if (entry.emotions.isNotBlank()) Text("Emotions: ${entry.emotions.replace("|", ", ")}", color = Color.Gray, fontSize = 12.sp)
-            if (entry.triggers.isNotBlank()) Text("Possible influences: ${entry.triggers.replace("|", ", ")}", color = Color.Gray, fontSize = 12.sp)
+            Text("${moodScreenText(language, "Feeling intensity")} : ${entry.intensity}/5", color = Color(0xFF17243B), fontSize = 12.sp)
+            if (entry.emotions.isNotBlank()) Text("${moodScreenText(language, "Emotions")}: ${entry.emotions.split("|").joinToString(", ") { moodScreenText(language, it) }}", color = Color.Gray, fontSize = 12.sp)
+            if (entry.triggers.isNotBlank()) Text("${moodScreenText(language, "Possible influences")}: ${entry.triggers.split("|").joinToString(", ") { moodScreenText(language, it) }}", color = Color.Gray, fontSize = 12.sp)
             if (entry.note.isNotBlank()) Text(entry.note, color = Color(0xFF17243B), fontSize = 13.sp)
         }
     }
 }
 
 @Composable
-private fun JournalContent(dao: JournalEntryDao) {
+private fun JournalContent(dao: JournalEntryDao, language: String) {
     val entries by dao.observeAll().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var editorOpen by remember { mutableStateOf(false) }
