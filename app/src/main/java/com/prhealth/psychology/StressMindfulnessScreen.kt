@@ -231,7 +231,8 @@ private fun ToolkitChecklistCard(
     steps: List<String>,
     completed: Set<Int>,
     onToggle: (Int) -> Unit,
-    onReset: () -> Unit
+    onReset: () -> Unit,
+    language: String = "English"
 ) {
     Surface(color = Color.White, shape = RoundedCornerShape(20.dp)) {
         Column(
