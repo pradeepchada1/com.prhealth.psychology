@@ -248,7 +248,7 @@ private fun ManoviraApp(
         }
     ) { padding ->
         when (tab) {
-            0 -> HomeScreen(padding, setup?.displayName.orEmpty(), setup?.ageGroup.orEmpty(), setup?.language.orEmpty(), moodDao, sleepDao, growthGoalDao, stressCheckInDao, onMood = { tab = 1 }, onSelfDiscovery = { exploreSection = "Self-discovery"; tab = 2 }, onEmotionalWellbeing = { exploreSection = "Stress & mindfulness"; tab = 2 }, onLibrary = { tab = 3 })
+            0 -> HomeScreen(padding, setup?.displayName.orEmpty(), setup?.ageGroup.orEmpty(), setup?.language.orEmpty(), moodDao, sleepDao, growthGoalDao, stressCheckInDao, onMood = { tab = 1 }, onSelfDiscovery = { exploreSection = "Self-discovery"; tab = 2 }, onEmotionalWellbeing = { exploreSection = "Stress & mindfulness"; tab = 2 }, onSupport = { exploreSection = "Support & safety"; tab = 2 }, onLibrary = { tab = 3 })
             1 -> MoodJournalScreen(moodDao, journalDao, setup?.language.orEmpty())
             2 -> ExploreHubScreen(reflectionDao, journalDao, setup?.ageGroup.orEmpty(), growthGoalDao, stressCheckInDao, moodDao, sleepDao, initialSection = exploreSection, onDeleteAll = {
                 scope.launch {
@@ -414,7 +414,7 @@ private fun HomeScreen(
     growthGoalDao: com.prhealth.psychology.data.local.GrowthGoalDao,
     stressDao: com.prhealth.psychology.data.local.StressCheckInDao,
     onMood: () -> Unit, onSelfDiscovery: () -> Unit,
-    onEmotionalWellbeing: () -> Unit, onLibrary: () -> Unit
+    onEmotionalWellbeing: () -> Unit, onSupport: () -> Unit, onLibrary: () -> Unit
 ) {
     val moodEntries by moodDao.observeAll().collectAsState(initial = emptyList())
     var gentleOpen by remember { mutableStateOf(false) }
@@ -556,7 +556,7 @@ private fun HomeScreen(
                     if (gentleChoice >= 0) Text(uiText(language, "You do not have to complete anything today. One breath, a little rest, or talking with someone you trust can be enough.", "ఈ రోజు ఏదీ పూర్తి చేయాల్సిన అవసరం లేదు. ఒకసారి నెమ్మదిగా శ్వాస తీసుకోవడం, కొంత విశ్రాంతి లేదా నమ్మకమైన వ్యక్తితో మాట్లాడటం సరిపోవచ్చు.", "आज कुछ भी पूरा करना ज़रूरी नहीं। एक साँस, थोड़ा आराम या किसी भरोसेमंद व्यक्ति से बात करना भी काफ़ी हो सकता है।"), color = BrandPurple, fontSize = 12.sp)
                 }
             },
-            confirmButton = { if (gentleChoice >= 0) TextButton(onClick = { gentleOpen = false; when (gentleChoice) { 0 -> onMood(); 1 -> onEmotionalWellbeing(); 2 -> onSelfDiscovery(); else -> onEmotionalWellbeing() } }) { Text(uiText(language, "Continue", "కొనసాగించండి", "आगे बढ़ें")) } },
+            confirmButton = { if (gentleChoice >= 0) TextButton(onClick = { gentleOpen = false; when (gentleChoice) { 0 -> onMood(); 1 -> onSupport(); 2 -> onSelfDiscovery(); else -> onEmotionalWellbeing() } }) { Text(uiText(language, "Continue", "కొనసాగించండి", "आगे बढ़ें")) } },
             dismissButton = { TextButton(onClick = { gentleOpen = false }) { Text(uiText(language, "Not now", "ఇప్పుడు వద్దు", "अभी नहीं")) } },
             containerColor = Color.White
         )
