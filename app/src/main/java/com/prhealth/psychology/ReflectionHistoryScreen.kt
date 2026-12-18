@@ -98,8 +98,8 @@ fun ReflectionHistoryScreen(dao: ReflectionSessionDao, language: String = "Engli
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Text(historyText(language, "Reflection history", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = HistoryInk)
-            Text(historyText(language, "A private timeline of your saved self-reflection activities.", color = Color.Gray, fontSize = 13.sp)
+            Text(historyText(language, "Reflection history"), fontSize = 25.sp, fontWeight = FontWeight.Bold, color = HistoryInk)
+            Text(historyText(language, "A private timeline of your saved self-reflection activities."), color = Color.Gray, fontSize = 13.sp)
         }
         item {
             Surface(color = HistoryMist, shape = RoundedCornerShape(16.dp)) {
@@ -114,8 +114,8 @@ fun ReflectionHistoryScreen(dao: ReflectionSessionDao, language: String = "Engli
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(historyText(language, "Search reflections") },
-                placeholder = { Text(historyText(language, "Activity, summary or version") },
+                label = { Text(historyText(language, "Search reflections")) },
+                placeholder = { Text(historyText(language, "Activity, summary or version")) },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp)
             )
@@ -130,7 +130,7 @@ fun ReflectionHistoryScreen(dao: ReflectionSessionDao, language: String = "Engli
         if (sessions.isEmpty()) {
             item {
                 Surface(color = Color.White, shape = RoundedCornerShape(16.dp)) {
-                    Text(historyText(language, "Your completed reflections will appear here.", Modifier.padding(18.dp), color = Color.Gray)
+                    Text(historyText(language, "Your completed reflections will appear here."), Modifier.padding(18.dp), color = Color.Gray)
                 }
             }
         } else if (filteredSessions.isEmpty()) {
@@ -162,11 +162,11 @@ fun ReflectionHistoryScreen(dao: ReflectionSessionDao, language: String = "Engli
                             .filter { it.activityId == session.activityId && it.completedAtEpochMillis < session.completedAtEpochMillis }
                             .maxByOrNull { it.completedAtEpochMillis }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(onClick = { selected = session }) { Text(historyText(language, "View details") }
+                            TextButton(onClick = { selected = session }) { Text(historyText(language, "View details")) }
                             if (previousEntry != null) {
-                                TextButton(onClick = { comparison = previousEntry to session }) { Text(historyText(language, "Compare") }
+                                TextButton(onClick = { comparison = previousEntry to session }) { Text(historyText(language, "Compare")) }
                             }
-                            TextButton(onClick = { pendingDelete = session }) { Text(historyText(language, "Delete") }
+                            TextButton(onClick = { pendingDelete = session }) { Text(historyText(language, "Delete")) }
                         }
                     }
                 }
@@ -177,7 +177,7 @@ fun ReflectionHistoryScreen(dao: ReflectionSessionDao, language: String = "Engli
     comparison?.let { (earlier, later) ->
         AlertDialog(
             onDismissRequest = { comparison = null },
-            title = { Text(historyText(language, "Your reflection comparison") },
+            title = { Text(historyText(language, "Your reflection comparison")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Earlier · ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(earlier.completedAtEpochMillis))}", color = HistoryPurple, fontWeight = FontWeight.Bold, fontSize = 12.sp)
@@ -204,7 +204,7 @@ fun ReflectionHistoryScreen(dao: ReflectionSessionDao, language: String = "Engli
                     Text("This is a side-by-side view of your saved responses only. It does not score, interpret or label changes as improvement or decline.", color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
                 }
             },
-            confirmButton = { TextButton(onClick = { comparison = null }) { Text(historyText(language, "Close") } }
+            confirmButton = { TextButton(onClick = { comparison = null }) { Text(historyText(language, "Close")) } }
         )
     }
 
@@ -220,22 +220,22 @@ fun ReflectionHistoryScreen(dao: ReflectionSessionDao, language: String = "Engli
                     Text(entry.reflectionSummary, color = HistoryInk, fontSize = 13.sp, lineHeight = 20.sp)
                 }
             },
-            confirmButton = { TextButton(onClick = { selected = null }) { Text(historyText(language, "Close") } }
+            confirmButton = { TextButton(onClick = { selected = null }) { Text(historyText(language, "Close")) } }
         )
     }
 
     pendingDelete?.let { entry ->
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
-            title = { Text(historyText(language, "Delete this reflection?") },
-            text = { Text(historyText(language, "This saved entry will be permanently deleted from this device.") },
+            title = { Text(historyText(language, "Delete this reflection?")) },
+            text = { Text(historyText(language, "This saved entry will be permanently deleted from this device.")) },
             confirmButton = {
                 TextButton(onClick = {
                     scope.launch { dao.deleteById(entry.id) }
                     pendingDelete = null
-                }) { Text(historyText(language, "Delete") }
+                }) { Text(historyText(language, "Delete")) }
             },
-            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text(historyText(language, "Cancel") } }
+            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text(historyText(language, "Cancel")) } }
         )
     }
 }
