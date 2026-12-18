@@ -210,7 +210,7 @@ fun GuidedAssessmentScreen(dao: ReflectionSessionDao, ageGroup: String, language
                 val prompt = selected.prompts[currentPromptIndex]
                 Surface(color = Color.White, shape = RoundedCornerShape(19.dp)) {
                     Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("QUESTION ${currentPromptIndex + 1} OF ${selected.prompts.size}", color = AssessmentPurple, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        Text(assessmentText(language, "QUESTION ${currentPromptIndex + 1} OF ${selected.prompts.size}"), color = AssessmentPurple, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                         Text(assessmentText(language, prompt.text), color = AssessmentInk, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 25.sp)
                         AgreementChoices.forEach { choice ->
                             Surface(
@@ -230,7 +230,7 @@ fun GuidedAssessmentScreen(dao: ReflectionSessionDao, ageGroup: String, language
                     OutlinedButton(
                         onClick = { if (currentPromptIndex > 0) currentPromptIndex-- else started = false },
                         modifier = Modifier.weight(1f)
-                    ) { Text(if (currentPromptIndex == 0) "Exit" else "Previous") }
+                    ) { Text(if (currentPromptIndex == 0) assessmentText(language, "Exit") else assessmentText(language, "Previous")) }
                     Button(
                         onClick = { if (currentPromptIndex < selected.prompts.lastIndex) currentPromptIndex++ },
                         enabled = answers[prompt.id] != null && currentPromptIndex < selected.prompts.lastIndex,
@@ -318,8 +318,8 @@ fun GuidedAssessmentScreen(dao: ReflectionSessionDao, ageGroup: String, language
             val history = sessions.filter { it.activityId == assessment.id }
             Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(assessment.title, color = AssessmentInk, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Text(assessment.description, color = Color.Gray, fontSize = 12.sp, lineHeight = 18.sp)
+                    Text(assessmentText(language, assessment.title), color = AssessmentInk, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(assessmentText(language, assessment.description), color = Color.Gray, fontSize = 12.sp, lineHeight = 18.sp)
                     Text(assessmentText(language, "5 prompts · about 3 minutes · no score"), color = AssessmentPurple, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     Button(onClick = {
                         selectedId = assessment.id
@@ -337,7 +337,7 @@ fun GuidedAssessmentScreen(dao: ReflectionSessionDao, ageGroup: String, language
                         Text(if (entry.acknowledgementAtEpochMillis > 0L) "Activity notice acknowledged" else "Acknowledgement not recorded for this entry", color = Color.Gray, fontSize = 10.sp)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = { historyDetail = entry.reflectionSummary }) { Text("View reflection") }
-                            TextButton(onClick = { pendingHistoryDelete = entry }) { Text(assessmentText(language, Delete") }
+                            TextButton(onClick = { pendingHistoryDelete = entry }) { Text(assessmentText(language, "Delete")) }
                         }
                         }
                     }
