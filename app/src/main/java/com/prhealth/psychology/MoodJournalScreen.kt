@@ -73,7 +73,7 @@ fun MoodJournalScreen(moodDao: MoodEntryDao, journalDao: JournalEntryDao, langua
             }
         }
         if (section == "Mood") MoodEntryContent(moodDao, language)
-        else JournalContent(journalDao)
+        else JournalContent(journalDao, language)
     }
 }
 
