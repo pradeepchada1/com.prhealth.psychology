@@ -596,6 +596,40 @@ private fun recommendationText(language: String, value: String): String = when (
     else -> value
 }
 
+private fun recommendationReasonText(language: String, reason: String): String {
+    val stress = Regex("""Your average self-rated stress was ([0-9.]+) / 5 across (\\d+) recent check-ins\\.""").matchEntire(reason)
+    if (stress != null) {
+        val score = stress.groupValues[1]
+        val count = stress.groupValues[2]
+        return when (language) {
+            "Telugu" -> "ఇటీవలి $count చెక్-ఇన్‌లలో మీ స్వీయ-రేటింగ్ ఒత్తిడి సగటు $score / 5."
+            "Hindi" -> "हाल के $count चेक-इन में आपका औसत स्वयं-रेटेड तनाव $score / 5 था।"
+            else -> reason
+        }
+    }
+    val sleep = Regex("""Your average recorded sleep quality was ([0-9.]+) / 5 across (\\d+) sleep logs\\.""").matchEntire(reason)
+    if (sleep != null) {
+        val score = sleep.groupValues[1]
+        val count = sleep.groupValues[2]
+        return when (language) {
+            "Telugu" -> "ఇటీవలి $count నిద్ర నమోదుల్లో మీ సగటు నిద్ర నాణ్యత $score / 5."
+            "Hindi" -> "हाल की $count नींद प्रविष्टियों में आपकी औसत नींद गुणवत्ता $score / 5 थी।"
+            else -> reason
+        }
+    }
+    val mood = Regex("""Your average mood intensity rating was ([0-9.]+) / 5 across (\\d+) recent mood check-ins\\.""").matchEntire(reason)
+    if (mood != null) {
+        val score = mood.groupValues[1]
+        val count = mood.groupValues[2]
+        return when (language) {
+            "Telugu" -> "ఇటీవలి $count మూడ్ చెక్-ఇన్‌లలో మీ సగటు మూడ్ తీవ్రత రేటింగ్ $score / 5."
+            "Hindi" -> "हाल के $count मूड चेक-इन में आपकी औसत मूड तीव्रता रेटिंग $score / 5 थी।"
+            else -> reason
+        }
+    }
+    return recommendationText(language, reason)
+}
+
 @Composable
 private fun PersonalizedWellnessRecommendationsScreen(
     ageGroup: String,
@@ -696,7 +730,7 @@ private fun PersonalizedWellnessRecommendationsScreen(
             Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(recommendationText(language, recommendation.title), color = ExploreInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                    Text(recommendation.reason, color = ExplorePurple, fontSize = 12.sp, lineHeight = 17.sp)
+                    Text(recommendationReasonText(language, recommendation.reason), color = ExplorePurple, fontSize = 12.sp, lineHeight = 17.sp)
                     Text(recommendationText(language, recommendation.detail), color = ExploreInk, fontSize = 13.sp, lineHeight = 19.sp)
                     Button(onClick = { onNavigate(recommendation.destination) }, modifier = Modifier.fillMaxWidth()) {
                         Text(recommendationText(language, recommendation.action))
