@@ -31,7 +31,8 @@ fun PersonalInsightsScreen(
     moodDao: MoodEntryDao,
     stressDao: StressCheckInDao,
     reflectionDao: ReflectionSessionDao,
-    sleepDao: SleepLogDao
+    sleepDao: SleepLogDao,
+    language: String = "English"
 ) {
     val moods by moodDao.observeAll().collectAsState(initial = emptyList())
     val stresses by stressDao.observeAll().collectAsState(initial = emptyList())
@@ -137,9 +138,9 @@ fun PersonalInsightsScreen(
 
     if (!adult) {
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
-            Text("Personal insights are not enabled for this age group yet", color = InsightInk, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            Text(insightsText(language, "Personal insights are not enabled for this age group yet"), color = InsightInk, fontSize = 21.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
-            Text("Age-appropriate insight experiences need specialist review before activation. Your existing entries remain stored locally.", color = Color.Gray, lineHeight = 20.sp)
+            Text(insightsText(language, "Age-appropriate insight experiences need specialist review before activation. Your existing entries remain stored locally."), color = Color.Gray, lineHeight = 20.sp)
         }
         return
     }
@@ -150,48 +151,48 @@ fun PersonalInsightsScreen(
         verticalArrangement = Arrangement.spacedBy(13.dp)
     ) {
         item {
-            Text("Your personal insights", color = InsightInk, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-            Text("Explore the check-ins you chose to save. Select a period to review your own records.", color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
+            Text(insightsText(language, "Your personal insights"), color = InsightInk, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Text(insightsText(language, "Explore the check-ins you chose to save. Select a period to review your own records."), color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
         }
         item {
             Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Your reflection journey", color = InsightInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text("A simple record of the self-reflection activities you completed during this period.", color = Color.Gray, fontSize = 11.sp)
+                    Text(insightsText(language, "Your reflection journey"), color = InsightInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(insightsText(language, "A simple record of the self-reflection activities you completed during this period."), color = Color.Gray, fontSize = 11.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         InsightMetric("Saved reflections", recentReflections.size.toString(), Modifier.weight(1f))
                         InsightMetric("Activities explored", reflectionActivityCounts.size.toString(), Modifier.weight(1f))
                     }
                     if (lastReflection != null) {
-                        Text("Most recent: ${insightReflectionTitle(lastReflection.activityId)}", color = InsightInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Saved ${DateTimeFormatter.ofPattern("d MMM yyyy").withZone(zone).format(Instant.ofEpochMilli(lastReflection.completedAtEpochMillis))}", color = Color.Gray, fontSize = 11.sp)
+                        Text(insightsText(language, "Most recent: ${insightReflectionTitle(lastReflection.activityId)}"), color = InsightInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(insightsText(language, "Saved ${DateTimeFormatter.ofPattern(")d MMM yyyy").withZone(zone).format(Instant.ofEpochMilli(lastReflection.completedAtEpochMillis))}", color = Color.Gray, fontSize = 11.sp)
                     } else {
-                        Text("Your completed reflections will appear here when you save an activity.", color = Color.Gray, fontSize = 12.sp)
+                        Text(insightsText(language, "Your completed reflections will appear here when you save an activity."), color = Color.Gray, fontSize = 12.sp)
                     }
                     if (reflectionActivityCounts.isNotEmpty()) {
                         Divider(color = InsightMist)
-                        Text("Activities revisited", color = InsightInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(insightsText(language, "Activities revisited"), color = InsightInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         reflectionActivityCounts.forEach { entry ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text(entry.key, color = InsightInk, fontSize = 12.sp)
-                                Text("${entry.value} saved", color = InsightPurple, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                Text(insightsText(language, "${entry.value} saved"), color = InsightPurple, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
-                    Text("This section counts saved activities only. It does not interpret your answers, assign personality types or generate psychological scores.", color = Color.Gray, fontSize = 10.sp, lineHeight = 15.sp)
+                    Text(insightsText(language, "This section counts saved activities only. It does not interpret your answers, assign personality types or generate psychological scores."), color = Color.Gray, fontSize = 10.sp, lineHeight = 15.sp)
                 }
             }
         }
         item {
             Surface(color = InsightMist, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("INSIGHT PERIOD", color = InsightPurple, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    Text(insightsText(language, "INSIGHT PERIOD"), color = InsightPurple, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         listOf(7, 30, 90).forEach { days ->
-                            FilterChip(selected = selectedRange == days, onClick = { selectedRange = days }, label = { Text("$days days") })
+                            FilterChip(selected = selectedRange == days, onClick = { selectedRange = days }, label = { Text(insightsText(language, "$days days")) })
                         }
                     }
-                    Text("Compared with the preceding $selectedRange days. Only saved entries are included.", color = InsightInk, fontSize = 11.sp)
+                    Text(insightsText(language, "Compared with the preceding $selectedRange days. Only saved entries are included."), color = InsightInk, fontSize = 11.sp)
                 }
             }
         }
@@ -204,51 +205,51 @@ fun PersonalInsightsScreen(
         item {
             Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("YOUR SELF-RATINGS", color = InsightPurple, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                    Text("Average mood intensity", color = InsightInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Text(insightsText(language, "YOUR SELF-RATINGS"), color = InsightPurple, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    Text(insightsText(language, "Average mood intensity"), color = InsightInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     Text(moodAverage?.let { "${String.format("%.1f", it)} / 5" } ?: "No mood ratings yet", color = InsightInk, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                     if (moodAverage != null) LinearProgressIndicator(progress = { (moodAverage / 5.0).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = InsightTeal)
-                    Text("Compared with previous period: $moodChange", color = Color.Gray, fontSize = 11.sp)
+                    Text(insightsText(language, "Compared with previous period: $moodChange"), color = Color.Gray, fontSize = 11.sp)
                     Divider()
-                    Text("Average stress intensity", color = InsightInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Text(insightsText(language, "Average stress intensity"), color = InsightInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     Text(stressAverage?.let { "${String.format("%.1f", it)} / 5" } ?: "No stress ratings yet", color = InsightInk, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                     if (stressAverage != null) LinearProgressIndicator(progress = { (stressAverage / 5.0).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = InsightPurple)
-                    Text("Compared with previous period: $stressChange", color = Color.Gray, fontSize = 11.sp)
-                    Text("A difference describes your recorded ratings only; it is not a clinical interpretation.", color = Color.Gray, fontSize = 10.sp, lineHeight = 15.sp)
+                    Text(insightsText(language, "Compared with previous period: $stressChange"), color = Color.Gray, fontSize = 11.sp)
+                    Text(insightsText(language, "A difference describes your recorded ratings only; it is not a clinical interpretation."), color = Color.Gray, fontSize = 10.sp, lineHeight = 15.sp)
                 }
             }
         }
         item {
             Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Sleep records", color = InsightInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text("Based on the sleep logs you saved during the selected period.", color = Color.Gray, fontSize = 11.sp)
+                    Text(insightsText(language, "Sleep records"), color = InsightInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(insightsText(language, "Based on the sleep logs you saved during the selected period."), color = Color.Gray, fontSize = 11.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         InsightMetric("Sleep check-ins", recentSleep.size.toString(), Modifier.weight(1f))
                         InsightMetric("Average duration", sleepDurationAverage?.let { formatSleepDuration(it) } ?: "No data", Modifier.weight(1f))
                     }
-                    Text("Average sleep quality", color = InsightInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Text(insightsText(language, "Average sleep quality"), color = InsightInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     Text(sleepQualityAverage?.let { "${String.format("%.1f", it)} / 5" } ?: "No sleep quality ratings yet", color = InsightInk, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                     if (sleepQualityAverage != null) LinearProgressIndicator(progress = { (sleepQualityAverage / 5.0).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = InsightTeal)
-                    Text("Compared with previous period: $sleepQualityChange", color = Color.Gray, fontSize = 11.sp)
-                    Text("Sleep duration and quality are shown as separate self-recorded measures; this is not a sleep assessment.", color = Color.Gray, fontSize = 10.sp, lineHeight = 15.sp)
+                    Text(insightsText(language, "Compared with previous period: $sleepQualityChange"), color = Color.Gray, fontSize = 11.sp)
+                    Text(insightsText(language, "Sleep duration and quality are shown as separate self-recorded measures; this is not a sleep assessment."), color = Color.Gray, fontSize = 10.sp, lineHeight = 15.sp)
                 }
             }
         }
         item {
             Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Your last 7 days", color = InsightInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text("Daily averages from the check-ins you saved. Empty days are left blank.", color = Color.Gray, fontSize = 11.sp)
+                    Text(insightsText(language, "Your last 7 days"), color = InsightInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(insightsText(language, "Daily averages from the check-ins you saved. Empty days are left blank."), color = Color.Gray, fontSize = 11.sp)
                     sevenDaySummaries.forEach { day ->
                         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text(day.label, color = InsightInk, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                                Text("${day.moodCount} mood · ${day.stressCount} stress · ${day.sleepCount} sleep", color = Color.Gray, fontSize = 10.sp)
+                                Text(insightsText(language, "${day.moodCount} mood · ${day.stressCount} stress · ${day.sleepCount} sleep"), color = Color.Gray, fontSize = 10.sp)
                             }
                             if (day.moodAverage != null) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text("Mood", color = InsightTeal, fontSize = 10.sp, modifier = Modifier.width(42.dp))
+                                    Text(insightsText(language, "Mood"), color = InsightTeal, fontSize = 10.sp, modifier = Modifier.width(42.dp))
                                     LinearProgressIndicator(
                                         progress = { (day.moodAverage / 5.0).toFloat().coerceIn(0f, 1f) },
                                         modifier = Modifier.weight(1f).height(7.dp),
@@ -259,7 +260,7 @@ fun PersonalInsightsScreen(
                             }
                             if (day.stressAverage != null) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text("Stress", color = InsightPurple, fontSize = 10.sp, modifier = Modifier.width(42.dp))
+                                    Text(insightsText(language, "Stress"), color = InsightPurple, fontSize = 10.sp, modifier = Modifier.width(42.dp))
                                     LinearProgressIndicator(
                                         progress = { (day.stressAverage / 5.0).toFloat().coerceIn(0f, 1f) },
                                         modifier = Modifier.weight(1f).height(7.dp),
@@ -270,7 +271,7 @@ fun PersonalInsightsScreen(
                             }
                             if (day.sleepQualityAverage != null) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text("Sleep", color = InsightPurple, fontSize = 10.sp, modifier = Modifier.width(42.dp))
+                                    Text(insightsText(language, "Sleep"), color = InsightPurple, fontSize = 10.sp, modifier = Modifier.width(42.dp))
                                     LinearProgressIndicator(
                                         progress = { (day.sleepQualityAverage / 5.0).toFloat().coerceIn(0f, 1f) },
                                         modifier = Modifier.weight(1f).height(7.dp),
@@ -287,32 +288,32 @@ fun PersonalInsightsScreen(
         item {
             Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Weekly review", color = InsightInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text("A week-by-week view of the ratings you saved. Weeks begin on Monday.", color = Color.Gray, fontSize = 11.sp)
+                    Text(insightsText(language, "Weekly review"), color = InsightInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(insightsText(language, "A week-by-week view of the ratings you saved. Weeks begin on Monday."), color = Color.Gray, fontSize = 11.sp)
                     weeklySummaries.forEach { period ->
                         PeriodInsightRow(period)
                     }
                     Divider(color = InsightMist)
-                    Text("Monthly review", color = InsightInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text("A month-by-month view of your saved check-ins.", color = Color.Gray, fontSize = 11.sp)
+                    Text(insightsText(language, "Monthly review"), color = InsightInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(insightsText(language, "A month-by-month view of your saved check-ins."), color = Color.Gray, fontSize = 11.sp)
                     monthlySummaries.forEach { period ->
                         PeriodInsightRow(period)
                     }
-                    Text("Averages are shown only when you have entries for that measure. Entry totals combine check-ins, not scores.", color = Color.Gray, fontSize = 10.sp, lineHeight = 15.sp)
+                    Text(insightsText(language, "Averages are shown only when you have entries for that measure. Entry totals combine check-ins, not scores."), color = Color.Gray, fontSize = 10.sp, lineHeight = 15.sp)
                 }
             }
         }
         item {
             Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Text("Emotions you recorded most", color = InsightInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(insightsText(language, "Emotions you recorded most"), color = InsightInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     if (emotionCounts.isEmpty()) {
-                        Text("Emotion patterns will appear after you save mood check-ins with emotions selected.", color = Color.Gray, fontSize = 12.sp)
+                        Text(insightsText(language, "Emotion patterns will appear after you save mood check-ins with emotions selected."), color = Color.Gray, fontSize = 12.sp)
                     } else {
                         emotionCounts.forEach { entry ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text(entry.key, color = InsightInk, fontSize = 13.sp)
-                                Text("${entry.value} entries", color = InsightPurple, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                Text(insightsText(language, "${entry.value} entries"), color = InsightPurple, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
                             LinearProgressIndicator(
                                 progress = { entry.value.toFloat() / emotionCounts.first().value.coerceAtLeast(1) },
@@ -327,11 +328,106 @@ fun PersonalInsightsScreen(
         item {
             Surface(color = InsightMist, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("How to read these insights", color = InsightInk, fontWeight = FontWeight.Bold)
-                    Text("These summaries count and average only the entries you recorded. They do not explain why you felt a certain way, predict future feelings, compare you with other people or measure a mental-health condition. Mood and stress ratings are separate and are not treated as equivalent.", color = InsightInk, fontSize = 12.sp, lineHeight = 18.sp)
+                    Text(insightsText(language, "How to read these insights"), color = InsightInk, fontWeight = FontWeight.Bold)
+                    Text(insightsText(language, "These summaries count and average only the entries you recorded. They do not explain why you felt a certain way, predict future feelings, compare you with other people or measure a mental-health condition. Mood and stress ratings are separate and are not treated as equivalent."), color = InsightInk, fontSize = 12.sp, lineHeight = 18.sp)
                 }
             }
         }
+    }
+}
+
+
+private fun insightsText(language: String, value: String): String {
+    if (language == "English") return value
+    val te = mapOf(
+        "Your personal insights" to "మీ వ్యక్తిగత అవగాహనలు",
+        "Explore the check-ins you chose to save. Select a period to review your own records." to "మీరు సేవ్ చేసిన చెక్-ఇన్‌లను చూడండి. మీ రికార్డులను సమీక్షించడానికి కాలవ్యవధిని ఎంచుకోండి.",
+        "Your reflection journey" to "మీ ఆత్మపరిశీలన ప్రయాణం",
+        "A simple record of the self-reflection activities you completed during this period." to "ఈ కాలంలో మీరు పూర్తి చేసిన ఆత్మపరిశీలన కార్యకలాపాల సరళమైన రికార్డు.",
+        "Saved reflections" to "సేవ్ చేసిన ఆత్మపరిశీలనలు",
+        "Activities explored" to "పరిశీలించిన కార్యకలాపాలు",
+        "Most recent: ${insightReflectionTitle(lastReflection.activityId)}" to "ఇటీవలి: ${insightReflectionTitle(lastReflection.activityId)}",
+        "Saved ${DateTimeFormatter.ofPattern(\"d MMM yyyy\").withZone(zone).format(Instant.ofEpochMilli(lastReflection.completedAtEpochMillis))}" to "${DateTimeFormatter.ofPattern(\"d MMM yyyy\").withZone(zone).format(Instant.ofEpochMilli(lastReflection.completedAtEpochMillis))}న సేవ్ చేశారు",
+        "Your completed reflections will appear here when you save an activity." to "మీరు కార్యకలాపాన్ని సేవ్ చేసినప్పుడు పూర్తి చేసిన ఆత్మపరిశీలనలు ఇక్కడ కనిపిస్తాయి.",
+        "Activities revisited" to "మళ్లీ చూసిన కార్యకలాపాలు",
+        "${entry.value} saved" to "${entry.value} సేవ్",
+        "This section counts saved activities only. It does not interpret your answers, assign personality types or generate psychological scores." to "ఈ విభాగం సేవ్ చేసిన కార్యకలాపాలను మాత్రమే లెక్కిస్తుంది. మీ సమాధానాలను అర్థం చేసుకోదు, వ్యక్తిత్వ రకాలను కేటాయించదు లేదా మానసిక స్కోర్లను రూపొందించదు.",
+        "INSIGHT PERIOD" to "అవగాహన కాలం",
+        "$days days" to "$days రోజులు",
+        "Compared with the preceding $selectedRange days. Only saved entries are included." to "ముందున్న $selectedRange రోజులుతో పోలిక. సేవ్ చేసిన నమోదులే చేర్చబడ్డాయి.",
+        "Mood check-ins" to "మూడ్ చెక్-ఇన్‌లు",
+        "Stress check-ins" to "ఒత్తిడి చెక్-ఇన్‌లు",
+        "YOUR SELF-RATINGS" to "మీ స్వీయ రేటింగ్‌లు",
+        "Average mood intensity" to "సగటు మూడ్ తీవ్రత",
+        "No mood ratings yet" to "ఇంకా మూడ్ రేటింగ్‌లు లేవు",
+        "Compared with previous period: $moodChange" to "మునుపటి కాలంతో పోలిస్తే: $moodChange",
+        "Average stress intensity" to "సగటు ఒత్తిడి తీవ్రత",
+        "No stress ratings yet" to "ఇంకా ఒత్తిడి రేటింగ్‌లు లేవు",
+        "Compared with previous period: $stressChange" to "మునుపటి కాలంతో పోలిస్తే: $stressChange",
+        "A difference describes your recorded ratings only; it is not a clinical interpretation." to "ఈ తేడా మీరు నమోదు చేసిన రేటింగ్‌లను మాత్రమే వివరిస్తుంది; ఇది వైద్యపరమైన విశ్లేషణ కాదు.",
+        "Sleep records" to "నిద్ర రికార్డులు",
+        "Based on the sleep logs you saved during the selected period." to "ఎంచుకున్న కాలంలో మీరు సేవ్ చేసిన నిద్ర నమోదుల ఆధారంగా.",
+        "Sleep check-ins" to "నిద్ర చెక్-ఇన్‌లు",
+        "Average duration" to "సగటు వ్యవధి",
+        "No data" to "డేటా లేదు",
+        "Average sleep quality" to "సగటు నిద్ర నాణ్యత",
+        "No sleep quality ratings yet" to "ఇంకా నిద్ర నాణ్యత రేటింగ్‌లు లేవు",
+        "Compared with previous period: $sleepQualityChange" to "మునుపటి కాలంతో పోలిస్తే: $sleepQualityChange",
+        "Sleep duration and quality are shown as separate self-recorded measures; this is not a sleep assessment." to "నిద్ర వ్యవధి, నాణ్యత వేర్వేరు స్వీయ నమోదులుగా చూపబడతాయి; ఇది నిద్ర అంచనా కాదు.",
+        "Your last 7 days" to "మీ గత 7 రోజులు",
+        "Daily averages from the check-ins you saved. Empty days are left blank." to "మీరు సేవ్ చేసిన చెక్-ఇన్‌ల రోజువారీ సగటులు. నమోదు లేని రోజులు ఖాళీగా ఉంటాయి.",
+        "${day.moodCount} mood · ${day.stressCount} stress · ${day.sleepCount} sleep" to "${day.moodCount} మూడ్ · ${day.stressCount} ఒత్తిడి · ${day.sleepCount} నిద్ర",
+        "Mood" to "మూడ్",
+        "Stress" to "ఒత్తిడి",
+        "Sleep" to "నిద్ర",
+        "Weekly review" to "వారపు సమీక్ష",
+        "A week-by-week view of the ratings you saved. Weeks begin on Monday." to "మీరు సేవ్ చేసిన రేటింగ్‌ల వారాల వారీ వీక్షణ. వారం సోమవారం ప్రారంభమవుతుంది.",
+        "Monthly review" to "నెలవారీ సమీక్ష",
+        "A month-by-month view of your saved check-ins." to "మీ సేవ్ చేసిన చెక్-ఇన్‌ల నెలవారీ వీక్షణ.",
+        "Averages are shown only when you have entries for that measure. Entry totals combine check-ins, not scores." to "ఆ కొలతకు నమోదులు ఉన్నప్పుడే సగటులు చూపబడతాయి. మొత్తం సంఖ్య చెక్-ఇన్‌లను కలుపుతుంది, స్కోర్లను కాదు.",
+        "Emotions you recorded most" to "మీరు ఎక్కువగా నమోదు చేసిన భావోద్వేగాలు",
+        "Emotion patterns will appear after you save mood check-ins with emotions selected." to "భావోద్వేగాలను ఎంచుకుని మూడ్ చెక్-ఇన్‌లను సేవ్ చేసిన తర్వాత నమూనాలు కనిపిస్తాయి.",
+        "${entry.value} entries" to "${entry.value} నమోదులు",
+        "How to read these insights" to "ఈ అవగాహనలను ఎలా అర్థం చేసుకోవాలి",
+        "These summaries count and average only the entries you recorded. They do not explain why you felt a certain way, predict future feelings, compare you with other people or measure a mental-health condition. Mood and stress ratings are separate and are not treated as equivalent." to "ఈ సారాంశాలు మీరు నమోదు చేసిన అంశాలనే లెక్కించి సగటు చూపుతాయి. మీరు అలా ఎందుకు భావించారో వివరించవు, భవిష్యత్తు భావాలను అంచనా వేయవు, ఇతరులతో పోల్చవు లేదా మానసిక ఆరోగ్య పరిస్థితిని కొలవవు. మూడ్, ఒత్తిడి రేటింగ్‌లు వేర్వేరుగా పరిగణించబడతాయి.",
+        "No saved check-ins" to "సేవ్ చేసిన చెక్-ఇన్‌లు లేవు",
+        "not enough current-period entries" to "ప్రస్తుత కాలానికి సరిపడ నమోదులు లేవు",
+        "no previous-period data" to "మునుపటి కాలానికి డేటా లేదు"
+    )
+    val hi = mapOf(
+        "Your personal insights" to "आपकी व्यक्तिगत जानकारी",
+        "Your reflection journey" to "आपकी आत्मचिंतन यात्रा",
+        "Saved reflections" to "सहेजे गए आत्मचिंतन",
+        "Activities explored" to "देखी गई गतिविधियाँ",
+        "Activities revisited" to "दोबारा देखी गई गतिविधियाँ",
+        "INSIGHT PERIOD" to "अवलोकन अवधि",
+        "Mood check-ins" to "मूड चेक-इन",
+        "Stress check-ins" to "तनाव चेक-इन",
+        "YOUR SELF-RATINGS" to "आपकी स्वयं की रेटिंग",
+        "Average mood intensity" to "औसत मूड तीव्रता",
+        "Average stress intensity" to "औसत तनाव तीव्रता",
+        "Sleep records" to "नींद के रिकॉर्ड",
+        "Sleep check-ins" to "नींद चेक-इन",
+        "Average duration" to "औसत अवधि",
+        "Average sleep quality" to "औसत नींद गुणवत्ता",
+        "Your last 7 days" to "आपके पिछले 7 दिन",
+        "Weekly review" to "साप्ताहिक समीक्षा",
+        "Monthly review" to "मासिक समीक्षा",
+        "Emotions you recorded most" to "आपके द्वारा सबसे अधिक दर्ज भावनाएँ",
+        "How to read these insights" to "इन जानकारियों को कैसे समझें",
+        "No data" to "कोई डेटा नहीं",
+        "No saved check-ins" to "कोई सहेजा गया चेक-इन नहीं",
+        "Mood" to "मूड",
+        "Stress" to "तनाव",
+        "Sleep" to "नींद",
+        "No mood ratings yet" to "अभी तक मूड रेटिंग नहीं",
+        "No stress ratings yet" to "अभी तक तनाव रेटिंग नहीं",
+        "No sleep quality ratings yet" to "अभी तक नींद गुणवत्ता रेटिंग नहीं"
+    )
+    return when (language) {
+        "తెలుగు" -> te[value] ?: value
+        "हिन्दी" -> hi[value] ?: value
+        else -> value
     }
 }
 
@@ -373,7 +469,7 @@ private fun PeriodInsightRow(period: PeriodInsight) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(period.label, color = InsightInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            Text("${period.entryCount} entries", color = Color.Gray, fontSize = 10.sp)
+            Text(insightsText(language, "${period.entryCount} entries"), color = Color.Gray, fontSize = 10.sp)
         }
         val values = listOf(
             "Mood" to period.moodAverage,
@@ -389,7 +485,7 @@ private fun PeriodInsightRow(period: PeriodInsight) {
             }
         }
         if (period.entryCount == 0) {
-            Text("No saved check-ins", color = Color.Gray, fontSize = 10.sp)
+            Text(insightsText(language, "No saved check-ins"), color = Color.Gray, fontSize = 10.sp)
         }
     }
 }
