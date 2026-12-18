@@ -662,13 +662,31 @@ private fun PersonalizedWellnessRecommendationsScreen(
     }
 }
 
+private fun weeklySummaryText(language: String, value: String): String = when (value) {
+    "Weekly personal summaries are not enabled for this age group" -> uiText(language, value, "ఈ వయస్సు వర్గానికి వారపు వ్యక్తిగత సారాంశాలు అందుబాటులో లేవు", "इस आयु वर्ग के लिए साप्ताहिक व्यक्तिगत सारांश उपलब्ध नहीं हैं")
+    "Age-appropriate reporting needs specialist review. Your saved records remain on this device." -> uiText(language, value, "వయస్సుకు తగిన నివేదికలకు నిపుణుల సమీక్ష అవసరం. మీ నమోదులు ఈ పరికరంలోనే ఉంటాయి.", "आयु-अनुकूल रिपोर्ट के लिए विशेषज्ञ समीक्षा आवश्यक है। आपके रिकॉर्ड इसी डिवाइस पर रहते हैं।")
+    "Your week, in perspective" -> uiText(language, value, "మీ వారం ఒక చూపులో", "आपका सप्ताह एक नज़र में")
+    "A personal summary of the check-ins and small steps you chose to record." -> uiText(language, value, "మీరు నమోదు చేసిన చెక్-ఇన్‌లు మరియు చిన్న అడుగుల వ్యక్తిగత సారాంశం.", "आपके दर्ज किए गए चेक-इन और छोटे कदमों का व्यक्तिगत सारांश।")
+    "SMALL STEPS YOU TOOK" -> uiText(language, value, "మీరు వేసిన చిన్న అడుగులు", "आपके छोटे कदम")
+    "Daily practices" -> uiText(language, value, "రోజువారీ అభ్యాసాలు", "दैनिक अभ्यास")
+    "Reflections" -> uiText(language, value, "ఆత్మపరిశీలనలు", "चिंतन")
+    "A gentle look back" -> uiText(language, value, "గత వారాన్ని ప్రశాంతంగా పరిశీలించండి", "पिछले सप्ताह पर सहज नज़र")
+    "What is one small thing you would like to carry into next week?" -> uiText(language, value, "వచ్చే వారంలో కొనసాగించాలనుకునే ఒక చిన్న విషయం ఏమిటి?", "अगले सप्ताह आप कौन-सी एक छोटी अच्छी बात जारी रखना चाहेंगे?")
+    "This summary compares this seven-day period with the previous seven days where records exist. Changes do not establish causes or indicate a diagnosis. Practice counts are read from your existing on-device daily-practice history." -> uiText(language, value, "ఈ సారాంశం గత ఏడు రోజులను, అందుబాటులో ఉన్నప్పుడు అంతకుముందు ఏడు రోజులతో పోలుస్తుంది. మార్పులు కారణాలను నిర్ధారించవు లేదా రోగనిర్ధారణను సూచించవు. అభ్యాసాల సంఖ్య మీ పరికరంలోని రోజువారీ అభ్యాస చరిత్ర నుంచి తీసుకోబడుతుంది.", "यह सारांश पिछले सात दिनों की तुलना उपलब्ध होने पर उससे पहले के सात दिनों से करता है। बदलाव कारण या निदान सिद्ध नहीं करते। अभ्यासों की संख्या आपके डिवाइस के दैनिक अभ्यास इतिहास से ली जाती है।")
+    weeklySummaryText(language, "No entries this week") -> uiText(language, value, "ఈ వారం నమోదులు లేవు", "इस सप्ताह कोई प्रविष्टि नहीं")
+    weeklySummaryText(language, "No previous-week data to compare") -> uiText(language, value, "పోల్చడానికి గత వారం డేటా లేదు", "तुलना के लिए पिछले सप्ताह का डेटा नहीं")
+    weeklySummaryText(language, "About the same as last week") -> uiText(language, value, "గత వారంతో దాదాపు సమానం", "पिछले सप्ताह जैसा ही")
+    else -> value
+}
+
 @Composable
 private fun PersonalizedWeeklySummaryScreen(
     ageGroup: String,
     moodDao: com.prhealth.psychology.data.local.MoodEntryDao,
     stressDao: com.prhealth.psychology.data.local.StressCheckInDao,
     sleepDao: SleepLogDao,
-    reflectionDao: ReflectionSessionDao
+    reflectionDao: ReflectionSessionDao,
+    language: String = "English"
 ) {
     val moods by moodDao.observeAll().collectAsState(initial = emptyList())
     val stresses by stressDao.observeAll().collectAsState(initial = emptyList())
@@ -702,39 +720,39 @@ private fun PersonalizedWeeklySummaryScreen(
     val sleepBefore = average(previousSleep.map { it.quality })
     if (ageGroup != "18 years or older") {
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
-            Text("Weekly personal summaries are not enabled for this age group", color = ExploreInk, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            Text(weeklySummaryText(language, "Weekly personal summaries are not enabled for this age group"), color = ExploreInk, fontSize = 21.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
-            Text("Age-appropriate reporting needs specialist review. Your saved records remain on this device.", color = Color.Gray, lineHeight = 20.sp)
+            Text(weeklySummaryText(language, "Age-appropriate reporting needs specialist review. Your saved records remain on this device."), color = Color.Gray, lineHeight = 20.sp)
         }
         return
     }
     LazyColumn(Modifier.fillMaxSize().background(Color(0xFFFAF9FC)), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
         item {
-            Text("Your week, in perspective", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = ExploreInk)
-            Text("A personal summary of the check-ins and small steps you chose to record.", color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
+            Text(weeklySummaryText(language, "Your week, in perspective"), fontSize = 25.sp, fontWeight = FontWeight.Bold, color = ExploreInk)
+            Text(weeklySummaryText(language, "A personal summary of the check-ins and small steps you chose to record."), color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
             Text("Last 7 days · " + today.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy")), color = ExplorePurple, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         }
         item {
             Surface(color = ExploreMist, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Text("SMALL STEPS YOU TOOK", color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(weeklySummaryText(language, "SMALL STEPS YOU TOOK"), color = ExplorePurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Column { Text(practiceCount.toString(), color = ExploreInk, fontSize = 22.sp, fontWeight = FontWeight.Bold); Text("Daily practices", color = ExploreInk, fontSize = 10.sp) }
-                        Column { Text(thisReflections.toString(), color = ExploreInk, fontSize = 22.sp, fontWeight = FontWeight.Bold); Text("Reflections", color = ExploreInk, fontSize = 10.sp) }
+                        Column { Text(practiceCount.toString(), color = ExploreInk, fontSize = 22.sp, fontWeight = FontWeight.Bold); Text(weeklySummaryText(language, "Daily practices"), color = ExploreInk, fontSize = 10.sp) }
+                        Column { Text(thisReflections.toString(), color = ExploreInk, fontSize = 22.sp, fontWeight = FontWeight.Bold); Text(weeklySummaryText(language, "Reflections"), color = ExploreInk, fontSize = 10.sp) }
                     }
                     Text(thisMoods.size.toString() + " mood · " + thisStress.size + " stress · " + thisSleep.size + " sleep check-ins", color = ExploreInk, fontSize = 12.sp)
                 }
             }
         }
-        item { WeeklyPersonalMetric("Mood self-ratings", moodNow, moodBefore, thisMoods.size, "These ratings describe only the scale you selected.") }
-        item { WeeklyPersonalMetric("Stress self-ratings", stressNow, stressBefore, thisStress.size, "Stress is shown separately; it is not combined with mood.") }
-        item { WeeklyPersonalMetric("Sleep quality ratings", sleepNow, sleepBefore, thisSleep.size, "This compares your recorded ratings, not a clinical sleep measure.") }
+        item { WeeklyPersonalMetric("Mood self-ratings", moodNow, moodBefore, thisMoods.size, "These ratings describe only the scale you selected.", language) }
+        item { WeeklyPersonalMetric("Stress self-ratings", stressNow, stressBefore, thisStress.size, "Stress is shown separately; it is not combined with mood.", language) }
+        item { WeeklyPersonalMetric("Sleep quality ratings", sleepNow, sleepBefore, thisSleep.size, "This compares your recorded ratings, not a clinical sleep measure.", language) }
         item {
             Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text("A gentle look back", color = ExploreInk, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(weeklySummaryText(language, "A gentle look back"), color = ExploreInk, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     Text("You recorded " + (thisMoods.size + thisStress.size + thisSleep.size) + " check-in(s), saved " + thisReflections + " reflection(s), and completed " + practiceCount + " daily practice(s) this week. Notice what felt useful, without needing to meet a target.", color = ExploreInk, fontSize = 13.sp, lineHeight = 19.sp)
-                    Text("What is one small thing you would like to carry into next week?", color = ExplorePurple, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Text(weeklySummaryText(language, "What is one small thing you would like to carry into next week?"), color = ExplorePurple, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 }
             }
         }
@@ -747,7 +765,7 @@ private fun PersonalizedWeeklySummaryScreen(
 }
 
 @Composable
-private fun WeeklyPersonalMetric(title: String, current: Double?, previous: Double?, count: Int, detail: String) {
+private fun WeeklyPersonalMetric(title: String, current: Double?, previous: Double?, count: Int, detail: String, language: String) {
     val comparison = when {
         current == null -> "No entries this week"
         previous == null -> "No previous-week data to compare"
@@ -756,10 +774,10 @@ private fun WeeklyPersonalMetric(title: String, current: Double?, previous: Doub
     }
     Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(title, color = ExploreInk, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text(weeklySummaryText(language, title), color = ExploreInk, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Text(current?.let { String.format("%.1f / 5", it) } ?: "No entries this week", color = ExplorePurple, fontSize = 21.sp, fontWeight = FontWeight.Bold)
             Text(count.toString() + " saved record(s) · " + comparison, color = Color.Gray, fontSize = 11.sp)
-            Text(detail, color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
+            Text(weeklySummaryText(language, detail), color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
         }
     }
 }
