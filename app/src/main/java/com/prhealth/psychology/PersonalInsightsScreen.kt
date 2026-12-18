@@ -165,7 +165,7 @@ fun PersonalInsightsScreen(
                     }
                     if (lastReflection != null) {
                         Text(insightsText(language, "Most recent: ${insightReflectionTitle(lastReflection.activityId)}"), color = InsightInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        Text(insightsText(language, "Saved ${DateTimeFormatter.ofPattern(")d MMM yyyy").withZone(zone).format(Instant.ofEpochMilli(lastReflection.completedAtEpochMillis))}", color = Color.Gray, fontSize = 11.sp)
+                        Text("Saved ${DateTimeFormatter.ofPattern("d MMM yyyy").withZone(zone).format(Instant.ofEpochMilli(lastReflection.completedAtEpochMillis))}", color = Color.Gray, fontSize = 11.sp)
                     } else {
                         Text(insightsText(language, "Your completed reflections will appear here when you save an activity."), color = Color.Gray, fontSize = 12.sp)
                     }
