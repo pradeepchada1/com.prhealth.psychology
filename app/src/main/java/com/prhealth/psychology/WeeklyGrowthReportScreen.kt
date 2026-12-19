@@ -42,7 +42,9 @@ private fun weeklyReportText(language: String, value: String): String {
         "Personal growth goals" to "వ్యక్తిగత అభివృద్ధి లక్ష్యాలు",
         "No goals were updated in this seven-day period. Small steps count, and you can update progress whenever you choose." to "ఈ ఏడు రోజుల్లో లక్ష్యాలు నవీకరించబడలేదు. చిన్న అడుగులూ ముఖ్యమే; మీకు నచ్చినప్పుడు పురోగతిని నవీకరించండి.",
         "A moment to reflect" to "ఆలోచించడానికి ఒక క్షణం",
-        "You can write about it in your journal or turn it into a personal growth goal." to "దాని గురించి మీ జర్నల్‌లో రాయండి లేదా వ్యక్తిగత అభివృద్ధి లక్ష్యంగా మార్చండి."
+        "You can write about it in your journal or turn it into a personal growth goal." to "దాని గురించి మీ జర్నల్‌లో రాయండి లేదా వ్యక్తిగత అభివృద్ధి లక్ష్యంగా మార్చండి.",
+        "Which small action, experience or moment from this week would you like to carry into next week?" to "ఈ వారం నుంచి వచ్చే వారంలో కొనసాగించాలనుకునే చిన్న చర్య, అనుభవం లేదా క్షణం ఏది?",
+        "This report describes only the records saved on this device during the selected week. It does not explain causes, predict outcomes, diagnose conditions or replace professional care." to "ఈ నివేదిక ఈ వారంలో ఈ పరికరంలో సేవ్ చేసిన నమోదులను మాత్రమే వివరిస్తుంది. ఇది కారణాలను వివరించదు, ఫలితాలను అంచనా వేయదు, నిర్ధారణ చేయదు లేదా వృత్తిపరమైన సహాయానికి ప్రత్యామ్నాయం కాదు."
     )[value] ?: value
     if (language == "हिन्दी") return mapOf(
         "Weekly reports are not enabled for this age group" to "इस आयु वर्ग के लिए साप्ताहिक रिपोर्ट उपलब्ध नहीं हैं",
@@ -64,7 +66,9 @@ private fun weeklyReportText(language: String, value: String): String {
         "Personal growth goals" to "व्यक्तिगत विकास लक्ष्य",
         "No goals were updated in this seven-day period. Small steps count, and you can update progress whenever you choose." to "इन सात दिनों में कोई लक्ष्य अपडेट नहीं हुआ। छोटे कदम भी मायने रखते हैं; जब चाहें प्रगति अपडेट करें।",
         "A moment to reflect" to "चिंतन का एक पल",
-        "You can write about it in your journal or turn it into a personal growth goal." to "आप इसे अपनी डायरी में लिख सकते हैं या व्यक्तिगत विकास लक्ष्य बना सकते हैं।"
+        "You can write about it in your journal or turn it into a personal growth goal." to "आप इसे अपनी डायरी में लिख सकते हैं या व्यक्तिगत विकास लक्ष्य बना सकते हैं।",
+        "Which small action, experience or moment from this week would you like to carry into next week?" to "इस सप्ताह की कौन-सी छोटी गतिविधि, अनुभव या पल आप अगले सप्ताह भी जारी रखना चाहेंगे?",
+        "This report describes only the records saved on this device during the selected week. It does not explain causes, predict outcomes, diagnose conditions or replace professional care." to "यह रिपोर्ट केवल इस सप्ताह इस डिवाइस पर सहेजे गए रिकॉर्ड बताती है। यह कारण नहीं बताती, परिणामों की भविष्यवाणी नहीं करती, निदान नहीं करती और पेशेवर सहायता का विकल्प नहीं है।"
     )[value] ?: value
     return value
 }
