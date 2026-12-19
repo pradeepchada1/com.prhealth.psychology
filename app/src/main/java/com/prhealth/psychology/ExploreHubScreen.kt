@@ -766,6 +766,37 @@ private fun weeklySummaryText(language: String, value: String): String = when (v
     else -> value
 }
 
+private fun weeklySummaryDynamicText(language: String, value: String): String {
+    val summary = Regex("""You recorded (\\d+) check-in\\(s\\), saved (\\d+) reflection\\(s\\), and completed (\\d+) daily practice\\(s\\) this week\\. Notice what felt useful, without needing to meet a target\\.""").matchEntire(value)
+    if (summary != null) {
+        val checkins = summary.groupValues[1]
+        val reflections = summary.groupValues[2]
+        val practices = summary.groupValues[3]
+        return when (language) {
+            "Telugu" -> "ఈ వారం మీరు $checkins చెక్-ఇన్‌లు నమోదు చేశారు, $reflections ఆత్మపరిశీలనలు సేవ్ చేశారు, $practices రోజువారీ అభ్యాసాలు పూర్తి చేశారు. లక్ష్యాన్ని చేరుకోవాల్సిన అవసరం లేకుండా, మీకు ఉపయోగపడిన విషయాన్ని గమనించండి."
+            "Hindi" -> "इस सप्ताह आपने $checkins चेक-इन दर्ज किए, $reflections चिंतन सहेजे और $practices दैनिक अभ्यास पूरे किए। किसी लक्ष्य को पूरा करने का दबाव रखे बिना, जो उपयोगी लगा उस पर ध्यान दें।"
+            else -> value
+        }
+    }
+    val comparison = Regex("""([0-9]+) saved record\\(s\\) · (.+)""").matchEntire(value)
+    if (comparison != null) {
+        val count = comparison.groupValues[1]
+        val phrase = weeklySummaryText(language, comparison.groupValues[2])
+        return when (language) {
+            "Telugu" -> "$count సేవ్ చేసిన నమోదు(లు) · $phrase"
+            "Hindi" -> "$count सहेजे गए रिकॉर्ड · $phrase"
+            else -> value
+        }
+    }
+    val points = Regex("""([+-][0-9.]+) points vs last week""").matchEntire(value)
+    if (points != null) return when (language) {
+        "Telugu" -> "గత వారంతో పోలిస్తే ${points.groupValues[1]} పాయింట్లు"
+        "Hindi" -> "पिछले सप्ताह की तुलना में ${points.groupValues[1]} अंक"
+        else -> value
+    }
+    return weeklySummaryText(language, value)
+}
+
 @Composable
 private fun PersonalizedWeeklySummaryScreen(
     ageGroup: String,
@@ -817,7 +848,14 @@ private fun PersonalizedWeeklySummaryScreen(
         item {
             Text(weeklySummaryText(language, "Your week, in perspective"), fontSize = 25.sp, fontWeight = FontWeight.Bold, color = ExploreInk)
             Text(weeklySummaryText(language, "A personal summary of the check-ins and small steps you chose to record."), color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
-            Text("Last 7 days · " + today.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy")), color = ExplorePurple, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                when (language) {
+                    "Telugu" -> "గత 7 రోజులు · " + today.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", java.util.Locale("te", "IN")))
+                    "Hindi" -> "पिछले 7 दिन · " + today.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", java.util.Locale("hi", "IN")))
+                    else -> "Last 7 days · " + today.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy"))
+                },
+                color = ExplorePurple, fontSize = 11.sp, fontWeight = FontWeight.SemiBold
+            )
         }
         item {
             Surface(color = ExploreMist, shape = RoundedCornerShape(18.dp)) {
@@ -827,7 +865,14 @@ private fun PersonalizedWeeklySummaryScreen(
                         Column { Text(practiceCount.toString(), color = ExploreInk, fontSize = 22.sp, fontWeight = FontWeight.Bold); Text(weeklySummaryText(language, "Daily practices"), color = ExploreInk, fontSize = 10.sp) }
                         Column { Text(thisReflections.toString(), color = ExploreInk, fontSize = 22.sp, fontWeight = FontWeight.Bold); Text(weeklySummaryText(language, "Reflections"), color = ExploreInk, fontSize = 10.sp) }
                     }
-                    Text(thisMoods.size.toString() + " mood · " + thisStress.size + " stress · " + thisSleep.size + " sleep check-ins", color = ExploreInk, fontSize = 12.sp)
+                    Text(
+                        when (language) {
+                            "Telugu" -> "${thisMoods.size} మూడ్ · ${thisStress.size} ఒత్తిడి · ${thisSleep.size} నిద్ర చెక్-ఇన్‌లు"
+                            "Hindi" -> "${thisMoods.size} मूड · ${thisStress.size} तनाव · ${thisSleep.size} नींद चेक-इन"
+                            else -> thisMoods.size.toString() + " mood · " + thisStress.size + " stress · " + thisSleep.size + " sleep check-ins"
+                        },
+                        color = ExploreInk, fontSize = 12.sp
+                    )
                 }
             }
         }
@@ -838,14 +883,14 @@ private fun PersonalizedWeeklySummaryScreen(
             Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Text(weeklySummaryText(language, "A gentle look back"), color = ExploreInk, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Text("You recorded " + (thisMoods.size + thisStress.size + thisSleep.size) + " check-in(s), saved " + thisReflections + " reflection(s), and completed " + practiceCount + " daily practice(s) this week. Notice what felt useful, without needing to meet a target.", color = ExploreInk, fontSize = 13.sp, lineHeight = 19.sp)
+                    Text(weeklySummaryDynamicText(language, "You recorded " + (thisMoods.size + thisStress.size + thisSleep.size) + " check-in(s), saved " + thisReflections + " reflection(s), and completed " + practiceCount + " daily practice(s) this week. Notice what felt useful, without needing to meet a target."), color = ExploreInk, fontSize = 13.sp, lineHeight = 19.sp)
                     Text(weeklySummaryText(language, "What is one small thing you would like to carry into next week?"), color = ExplorePurple, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 }
             }
         }
         item {
             Surface(color = ExploreMist, shape = RoundedCornerShape(16.dp)) {
-                Text("This summary compares this seven-day period with the previous seven days where records exist. Changes do not establish causes or indicate a diagnosis. Practice counts are read from your existing on-device daily-practice history.", Modifier.padding(15.dp), color = ExploreInk, fontSize = 11.sp, lineHeight = 17.sp)
+                Text(weeklySummaryText(language, "This summary compares this seven-day period with the previous seven days where records exist. Changes do not establish causes or indicate a diagnosis. Practice counts are read from your existing on-device daily-practice history."), Modifier.padding(15.dp), color = ExploreInk, fontSize = 11.sp, lineHeight = 17.sp)
             }
         }
     }
@@ -862,8 +907,8 @@ private fun WeeklyPersonalMetric(title: String, current: Double?, previous: Doub
     Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(weeklySummaryText(language, title), color = ExploreInk, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            Text(current?.let { String.format("%.1f / 5", it) } ?: "No entries this week", color = ExplorePurple, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-            Text(count.toString() + " saved record(s) · " + comparison, color = Color.Gray, fontSize = 11.sp)
+            Text(current?.let { String.format("%.1f / 5", it) } ?: weeklySummaryText(language, "No entries this week"), color = ExplorePurple, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            Text(weeklySummaryDynamicText(language, count.toString() + " saved record(s) · " + comparison), color = Color.Gray, fontSize = 11.sp)
             Text(weeklySummaryText(language, detail), color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
         }
     }
