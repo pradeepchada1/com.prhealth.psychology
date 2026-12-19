@@ -149,7 +149,8 @@ fun WeeklyGrowthReportScreen(
     val sleepQualityAverage = weekSleep.takeIf { it.isNotEmpty() }?.map { it.quality }?.average()
     val emotionCounts = weekMoods.flatMap { it.emotions.split("|").filter(String::isNotBlank) }
         .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(3)
-    val dateLocale = when (language) { "తెలుగు" -> java.util.Locale("te", "IN"); "हिन्दी" -> java.util.Locale("hi", "IN"); else -> java.util.Locale.getDefault() }\n    val dateLabel = today.format(DateTimeFormatter.ofPattern("d MMM yyyy", dateLocale))
+    val dateLocale = when (language) { "తెలుగు" -> java.util.Locale("te", "IN"); "हिन्दी" -> java.util.Locale("hi", "IN"); else -> java.util.Locale.getDefault() }
+    val dateLabel = today.format(DateTimeFormatter.ofPattern("d MMM yyyy", dateLocale))
 
     if (!adult) {
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
