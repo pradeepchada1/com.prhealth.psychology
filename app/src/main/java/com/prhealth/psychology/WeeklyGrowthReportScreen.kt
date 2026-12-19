@@ -69,6 +69,46 @@ private fun weeklyReportText(language: String, value: String): String {
     return value
 }
 
+private fun weeklyReportDynamicText(language: String, value: String): String {
+    val reflectionCount = Regex("""You saved (\\d+) reflection\\(s\\) this week\\.""").matchEntire(value)
+    if (reflectionCount != null) return when (language) {
+        "తెలుగు" -> "ఈ వారం మీరు ${reflectionCount.groupValues[1]} ఆత్మపరిశీలనలు సేవ్ చేశారు."
+        "हिन्दी" -> "इस सप्ताह आपने ${reflectionCount.groupValues[1]} चिंतन सहेजे।"
+        else -> value
+    }
+    val goalCount = Regex("""(\\d+) saved goals · (\\d+) marked complete""").matchEntire(value)
+    if (goalCount != null) return when (language) {
+        "తెలుగు" -> "${goalCount.groupValues[1]} సేవ్ చేసిన లక్ష్యాలు · ${goalCount.groupValues[2]} పూర్తయ్యాయి"
+        "हिन्दी" -> "${goalCount.groupValues[1]} सहेजे गए लक्ष्य · ${goalCount.groupValues[2]} पूरे हुए"
+        else -> value
+    }
+    val entryCount = Regex("""(\\d+) entries""").matchEntire(value)
+    if (entryCount != null) return when (language) {
+        "తెలుగు" -> "${entryCount.groupValues[1]} నమోదులు"
+        "हिन्दी" -> "${entryCount.groupValues[1]} प्रविष्टियाँ"
+        else -> value
+    }
+    val moodAverage = Regex("""Average of (\\d+) self-ratings you saved\\. This is a summary of your entries, not a judgement\\.""").matchEntire(value)
+    if (moodAverage != null) return when (language) {
+        "తెలుగు" -> "మీరు సేవ్ చేసిన ${moodAverage.groupValues[1]} స్వీయ-రేటింగ్‌ల సగటు. ఇది మీ నమోదుల సారాంశం మాత్రమే; తీర్పు కాదు."
+        "हिन्दी" -> "आपके सहेजे गए ${moodAverage.groupValues[1]} स्वयं-रेटिंग का औसत। यह केवल आपकी प्रविष्टियों का सार है, कोई निर्णय नहीं।"
+        else -> value
+    }
+    val stressAverage = Regex("""Average of (\\d+) self-ratings\\. Stress and mood are shown separately and are not treated as equivalent\\.""").matchEntire(value)
+    if (stressAverage != null) return when (language) {
+        "తెలుగు" -> "${stressAverage.groupValues[1]} స్వీయ-రేటింగ్‌ల సగటు. ఒత్తిడి మరియు మూడ్ వేర్వేరుగా చూపబడతాయి."
+        "हिन्दी" -> "${stressAverage.groupValues[1]} स्वयं-रेटिंग का औसत। तनाव और मूड अलग-अलग दिखाए जाते हैं।"
+        else -> value
+    }
+    val sleepAverage = Regex("""Average duration from (\\d+) saved sleep record\\(s\\)\\. Average self-rated sleep quality: ([0-9.]+) / 5\\.""").matchEntire(value)
+    if (sleepAverage != null) return when (language) {
+        "తెలుగు" -> "${sleepAverage.groupValues[1]} సేవ్ చేసిన నిద్ర నమోదుల సగటు వ్యవధి. స్వీయ-రేటింగ్ నిద్ర నాణ్యత సగటు: ${sleepAverage.groupValues[2]} / 5."
+        "हिन्दी" -> "${sleepAverage.groupValues[1]} सहेजे गए नींद रिकॉर्ड की औसत अवधि। स्वयं-रेटेड नींद गुणवत्ता का औसत: ${sleepAverage.groupValues[2]} / 5।"
+        else -> value
+    }
+    return value
+}
+
 private val ReportInk = Color(0xFF17243B)
 private val ReportPurple = Color(0xFF7052A3)
 private val ReportMist = Color(0xFFEDE7F6)
@@ -105,7 +145,7 @@ fun WeeklyGrowthReportScreen(
     val sleepQualityAverage = weekSleep.takeIf { it.isNotEmpty() }?.map { it.quality }?.average()
     val emotionCounts = weekMoods.flatMap { it.emotions.split("|").filter(String::isNotBlank) }
         .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(3)
-    val dateLabel = today.format(DateTimeFormatter.ofPattern("d MMM yyyy"))
+    val dateLocale = when (language) { "తెలుగు" -> java.util.Locale("te", "IN"); "हिन्दी" -> java.util.Locale("hi", "IN"); else -> java.util.Locale.getDefault() }\n    val dateLabel = today.format(DateTimeFormatter.ofPattern("d MMM yyyy", dateLocale))
 
     if (!adult) {
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
@@ -124,7 +164,7 @@ fun WeeklyGrowthReportScreen(
         item {
             Text(weeklyReportText(language, "Your weekly growth report"), color = ReportInk, fontSize = 25.sp, fontWeight = FontWeight.Bold)
             Text(weeklyReportText(language, "A simple look at the entries and steps you chose to record."), color = Color.Gray, fontSize = 13.sp, lineHeight = 19.sp)
-            Text("Last 7 days · Ending ${dateLabel}", color = ReportPurple, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Text(when (language) { "తెలుగు" -> "గత 7 రోజులు · ముగింపు ${dateLabel}"; "हिन्दी" -> "पिछले 7 दिन · समाप्ति ${dateLabel}"; else -> "Last 7 days · Ending ${dateLabel}" }, color = ReportPurple, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         }
         item {
             Surface(color = ReportMist, shape = RoundedCornerShape(20.dp)) {
@@ -141,15 +181,15 @@ fun WeeklyGrowthReportScreen(
         }
         item {
             ReportCard("Mood check-ins", moodAverage?.let { String.format("%.1f / 5", it) } ?: "No entries this week",
-                if (moodAverage == null) "Add a mood check-in whenever you want to record how you feel." else "Average of ${weekMoods.size} self-ratings you saved. This is a summary of your entries, not a judgement.", language)
+                if (moodAverage == null) "Add a mood check-in whenever you want to record how you feel." else weeklyReportDynamicText(language, "Average of ${weekMoods.size} self-ratings you saved. This is a summary of your entries, not a judgement."), language)
         }
         item {
             ReportCard("Stress check-ins", stressAverage?.let { String.format("%.1f / 5", it) } ?: "No entries this week",
-                if (stressAverage == null) "You have no stress ratings recorded for this week." else "Average of ${weekStress.size} self-ratings. Stress and mood are shown separately and are not treated as equivalent.", language)
+                if (stressAverage == null) "You have no stress ratings recorded for this week." else weeklyReportDynamicText(language, "Average of ${weekStress.size} self-ratings. Stress and mood are shown separately and are not treated as equivalent."), language)
         }
         item {
             ReportCard("Sleep records", sleepAverage?.let { "${(it / 60).toInt()}h ${(it.toInt() % 60)}m average" } ?: "No entries this week",
-                if (sleepAverage == null) "Sleep summaries appear when you choose to log your sleep." else "Average duration from ${weekSleep.size} saved sleep record(s). Average self-rated sleep quality: ${String.format("%.1f", sleepQualityAverage)} / 5.", language)
+                if (sleepAverage == null) "Sleep summaries appear when you choose to log your sleep." else weeklyReportDynamicText(language, "Average duration from ${weekSleep.size} saved sleep record(s). Average self-rated sleep quality: ${String.format("%.1f", sleepQualityAverage)} / 5."), language)
         }
         item {
             Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
@@ -159,7 +199,7 @@ fun WeeklyGrowthReportScreen(
                     emotionCounts.forEach { entry ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(entry.key, color = ReportInk, fontSize = 13.sp)
-                            Text("${entry.value} entries", color = ReportPurple, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text(weeklyReportDynamicText(language, "${entry.value} entries"), color = ReportPurple, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
                         LinearProgressIndicator(progress = { entry.value.toFloat() / emotionCounts.first().value.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth(), color = ReportTeal)
                     }
@@ -170,7 +210,7 @@ fun WeeklyGrowthReportScreen(
             Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(weeklyReportText(language, "Your reflections"), color = ReportInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text(if (weekReflections.isEmpty()) "No saved reflections this week. You can explore a guided reflection whenever it feels useful." else "You saved ${weekReflections.size} reflection(s) this week.", color = ReportInk, fontSize = 13.sp)
+                    Text(if (weekReflections.isEmpty()) weeklyReportText(language, "No saved reflections this week. You can explore a guided reflection whenever it feels useful.") else weeklyReportDynamicText(language, "You saved ${weekReflections.size} reflection(s) this week."), color = ReportInk, fontSize = 13.sp)
                     weekReflections.take(4).forEach { reflection ->
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(reflection.activityId.replace("-", " ").replace("_", " "), color = ReportPurple, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
@@ -185,7 +225,7 @@ fun WeeklyGrowthReportScreen(
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(weeklyReportText(language, "Personal growth goals"), color = ReportInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     val completed = goals.count { it.progressPercent >= 100 }
-                    Text("${goals.size} saved goals · ${completed} marked complete", color = ReportInk, fontSize = 13.sp)
+                    Text(weeklyReportDynamicText(language, "${goals.size} saved goals · ${completed} marked complete"), color = ReportInk, fontSize = 13.sp)
                     if (updatedGoals.isEmpty()) Text(weeklyReportText(language, "No goals were updated in this seven-day period. Small steps count, and you can update progress whenever you choose."), color = Color.Gray, fontSize = 12.sp, lineHeight = 18.sp)
                     updatedGoals.take(5).forEach { goal ->
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -203,13 +243,13 @@ fun WeeklyGrowthReportScreen(
             Surface(color = ReportMist, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Text(weeklyReportText(language, "A moment to reflect"), color = ReportInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text("Which small action, experience or moment from this week would you like to carry into next week?", color = ReportInk, fontSize = 13.sp, lineHeight = 19.sp)
+                    Text(weeklyReportText(language, "Which small action, experience or moment from this week would you like to carry into next week?"), color = ReportInk, fontSize = 13.sp, lineHeight = 19.sp)
                     Text(weeklyReportText(language, "You can write about it in your journal or turn it into a personal growth goal."), color = Color.Gray, fontSize = 11.sp)
                 }
             }
         }
         item {
-            Text("This report describes only the records saved on this device during the selected week. It does not explain causes, predict outcomes, diagnose conditions or replace professional care.", color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
+            Text(weeklyReportText(language, "This report describes only the records saved on this device during the selected week. It does not explain causes, predict outcomes, diagnose conditions or replace professional care."), color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp)
         }
     }
 }
